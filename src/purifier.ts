@@ -55,10 +55,11 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const {Service: S, Characteristic: C} = api.hap;
   const info = a.getService(S.AccessoryInformation)!;
   const air = a.getService(S.AirPurifier) ?? a.addService(S.AirPurifier, d.name);
-  const humidity = a.getService(S.HumiditySensor) ?? a.addService(S.HumiditySensor, 'Humidity', 'Humidity');
+  const humidity = a.getService(S.HumiditySensor) ?? new S.HumiditySensor('Humidity', 'Humidity');
   const quality = a.getService(S.AirQualitySensor) ?? a.addService(S.AirQualitySensor, 'Air quality', 'Air quality');
   const humidifier = a.getService(S.HumidifierDehumidifier)
-    ?? a.addService(S.HumidifierDehumidifier, 'Humidifier', 'Humidifier');
+    ?? new S.HumidifierDehumidifier('Humidifier', 'Humidifier');
+  // Humidity controls join the accessory only once the purifier reports them.
   const retained = new Set([info, air, humidity, quality, humidifier]);
   const failure = () => new api.hap.HapStatusError(api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   let online = false;
@@ -109,6 +110,26 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const report = (field: Characteristic, value: number) => {
     available.add(field);
     field.updateValue(value);
+  };
+  const optional = [
+    {key: 'hasHumidity', service: humidity, missing: 0, reported: (s: Status) => Number.isFinite(s.rh)},
+    {key: 'hasHumidifier', service: humidifier, missing: 0,
+      reported: (s: Status) => s.func === 'PH' || Number.isFinite(s.rhset) || Number.isFinite(s.wl)}
+  ];
+  const updateServices = (s: Status) => {
+    let changed = false;
+    for (const item of optional) {
+      const attached = a.services.includes(item.service);
+      if (item.reported(s)) {
+        a.context[item.key] = true;
+        if (!attached) { a.addService(item.service); changed = true; }
+      } else if (attached && !a.context[item.key] && Number(s.pwr) === 1 && ++item.missing >= 3) {
+        // Left over from an earlier version. One incomplete reading must not break scenes.
+        a.removeService(item.service);
+        changed = true;
+      }
+    }
+    if (changed) api.updatePlatformAccessories([a]);
   };
   let poweredSince: number | undefined;
   let lastSpeed: number | undefined;
@@ -192,6 +213,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
         report(enabled, Number(on));
         report(state, !on ? H.INACTIVE : idle ? H.IDLE : H.HUMIDIFYING);
       }
+      updateServices(s);
       online = true;
     }
   });

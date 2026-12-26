@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.0.0-beta.2
+
+Tested with simulated purifiers only.
+
+- Humidity and humidifier controls appear only if the purifier reports them. Models
+  without a humidifier no longer get controls that do not respond.
+- Leftover controls on those models are removed after three status reads with the
+  power on. Controls that have worked before are kept.
+
 ## 4.0.0-beta.1
 
 First release of this fork. Tested with simulated purifiers only.

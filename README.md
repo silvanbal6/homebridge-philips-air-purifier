@@ -16,15 +16,15 @@ account and no Python needed.
 | AC3829/10 | Main target, not yet tested on a real device |
 | Other models | May work if they report the original Philips fields (`pwr`, `om`, `mode`) |
 
-Newer models that only report numeric field names are not supported. The
-humidifier controls are always shown, so models without a humidifier will have
-controls that do not respond.
+Newer models that only report numeric field names are not supported. Humidity and
+humidifier controls appear only if the purifier reports them, so models without a
+humidifier do not get controls that cannot work.
 
 ## What you get in Apple Home
 
 - **Purifier:** power, fan speed, automatic or manual mode, child lock
-- **Humidifier:** on or off, target humidity (40, 50, 60 or 70%), water empty or available
-- **Sensors:** humidity, air quality and PM2.5
+- **Humidifier (if your model has one):** on or off, target humidity (40, 50, 60 or 70%), water empty or available
+- **Sensors:** air quality, PM2.5, and humidity if your model measures it
 - **Filters (optional):** pre-filter, HEPA, carbon and wick replacement indicators
 
 The plugin's settings page can also test the connection, detect the protocol and
@@ -39,7 +39,7 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 3. Install it in the same npm environment as Homebridge:
 
    ```sh
-   npm install -g ./homebridge-philips-air-4.0.0-beta.1.tgz
+   npm install -g ./homebridge-philips-air-4.0.0-beta.2.tgz
    ```
 
 4. Restart Homebridge.
@@ -52,8 +52,9 @@ the original package name, so that can replace it with the original plugin.
 The fork replaces the original and keeps your settings and accessories. For the
 first start, keep the same IP addresses, protocols and bridge.
 
-- Humidity and humidifier controls are now always on. Temperature, lights and
-  sensor log files are gone, and their old options are ignored.
+- Humidity and humidifier controls now appear by themselves if the purifier has
+  them. Temperature, lights and sensor log files are gone. The old options for all
+  of these are ignored.
 - Scenes with old humidity values still work: 25, 50, 75 and 100 select 40, 50,
   60 and 70%. Check scenes that used a removed control.
 - Filter indicators now need `"filters": true`.
@@ -111,6 +112,9 @@ Home. Do not change the `id` later.
   marked offline after three failed status reads in a row.
 - **Slow purifier:** raise `timeout_seconds`. Apple Home may show an error on a slow
   command even though it still completes.
+- **Humidifier controls are missing:** they appear after the first successful status
+  read. Leftover controls on a model without a humidifier disappear after three
+  reads with the power on.
 - **No live updates:** without an update within the polling interval, the plugin
   polls for five minutes and then tries live updates again.
 - **`plain_coap` does not answer:** the purifier must already be awake. The wake-up

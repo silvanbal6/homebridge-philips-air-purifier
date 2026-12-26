@@ -106,7 +106,7 @@ async function accessory(t, state, config = {}, write = async () => {}) {
   let made, Platform;
   const api = Object.assign(new EventEmitter(), {hap, platformAccessory: PlatformAccessory,
     registerPlatform: (_, name, ctor) => { Platform = ctor; },
-    registerPlatformAccessories: (_, name, [a]) => { made = a; }});
+    registerPlatformAccessories: (_, name, [a]) => { made = a; }, updatePlatformAccessories() {}});
   require('../dist')(api);
   new Platform({warn() {}, error() {}}, {devices:[{name:'Air',ip:'192.168.1.9',...config}]}, api);
   api.emit('didFinishLaunching');
@@ -151,4 +151,69 @@ test('a refused or failed command leaves readings available', async t => {
   const results = await Promise.allSettled(Array.from({length:13}, () => a.set(C.LockPhysicalControls, 1)));
   assert.ok(results.every(r => r.status === 'rejected'));
   assert.equal(await a.get(C.Active), 1);
+});
+
+async function optionalServices(t, states, cached) {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const original = clients.protocols.get('http');
+  let reads = 0, made = cached, Platform, updates = 0;
+  clients.protocols.set('http', () => ({status: async () => states[Math.min(reads++, states.length - 1)]}));
+  const api = Object.assign(new EventEmitter(), {hap, platformAccessory: PlatformAccessory,
+    registerPlatform: (_, name, ctor) => { Platform = ctor; },
+    registerPlatformAccessories: (_, name, [a]) => { made = a; },
+    updatePlatformAccessories: () => { updates++; }});
+  require('../dist')(api);
+  const platform = new Platform({warn() {}, error() {}}, {devices:[{name:'Air',ip:'192.168.1.9'}]}, api);
+  if (cached) platform.configureAccessory(cached);
+  api.emit('didFinishLaunching');
+  t.after(() => { api.emit('shutdown'); clients.protocols.set('http', original); });
+  await settle();
+  return {accessory: made, updates: () => updates,
+    has: () => [S.HumiditySensor, S.HumidifierDehumidifier].map(type => !!made.getService(type)),
+    next: async () => { t.mock.timers.tick(60000); await settle(); }};
+}
+const plainPurifier = {pwr:'1',om:'2',mode:'M',cl:false,iaql:2,pm25:9};
+const oldAccessory = () => {
+  const a = new PlatformAccessory('Air', hap.uuid.generate('192.168.1.9'));
+  a.addService(S.AirPurifier, 'Air');
+  a.addService(S.HumiditySensor, 'Humidity', 'Humidity');
+  a.addService(S.HumidifierDehumidifier, 'Humidifier', 'Humidifier');
+  return a;
+};
+
+test('a purifier without a humidifier has no humidity controls and no failing readings', async t => {
+  const a = await optionalServices(t, [plainPurifier]);
+  assert.deepEqual(a.has(), [false,false]);
+  assert.equal(a.updates(), 0);
+  for (const service of a.accessory.services) for (const c of service.characteristics)
+    if (c.UUID !== C.Identify.UUID) await c.handleGetRequest();
+});
+
+test('a purifier that measures humidity without humidifying gets only the sensor', async t => {
+  assert.deepEqual((await optionalServices(t, [{...plainPurifier,rh:45,func:'P'}])).has(), [true,false]);
+});
+
+test('humidity controls appear once and survive incomplete readings and a restart', async t => {
+  const a = await optionalServices(t, [plainPurifier,full,plainPurifier]);
+  assert.deepEqual(a.has(), [false,false]);
+  await a.next();
+  assert.deepEqual(a.has(), [true,true]);
+  assert.equal(a.updates(), 1);
+  for (let i = 0; i < 5; i++) await a.next();
+  assert.deepEqual(a.has(), [true,true]);
+  Object.assign(a.accessory, {_associatedPlugin:'homebridge-philips-air', _associatedPlatform:'philipsAir'});
+  const restored = PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(a.accessory))));
+  t.mock.timers.reset();
+  const b = await optionalServices(t, [plainPurifier], restored);
+  for (let i = 0; i < 5; i++) await b.next();
+  assert.deepEqual(b.has(), [true,true]);
+});
+
+test('leftover humidity controls go after three readings with the power on', async t => {
+  const off = {...plainPurifier,pwr:'0'};
+  const a = await optionalServices(t, [off,off,off,plainPurifier], oldAccessory());
+  for (let i = 0; i < 4; i++) await a.next();
+  assert.deepEqual(a.has(), [true,true]);
+  await a.next();
+  assert.deepEqual(a.has(), [false,false]);
 });

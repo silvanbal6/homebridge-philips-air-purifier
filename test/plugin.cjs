@@ -60,12 +60,13 @@ test('HomeKit keeps devices independent and recovers after a failed write', asyn
   const api = Object.assign(new EventEmitter(), {
     hap, platformAccessory: PlatformAccessory,
     registerPlatform: (_, name, ctor) => { api.Platform = ctor; },
-    registerPlatformAccessories: (_, name, list) => accessories.push(...list)
+    registerPlatformAccessories: (_, name, list) => accessories.push(...list),
+    updatePlatformAccessories() {}
   });
   require('../dist')(api);
   const writes = [];
   mockHttp(t, ip => ({
-    status: async () => ({pwr: '1', om: ip.split('.').pop(), mode: 'P'}),
+    status: async () => ({pwr: '1', om: ip.split('.').pop(), mode: 'P', rh: 45, rhset: 50}),
     write: async values => {
       writes.push({ip, values});
       if (writes.length === 1) throw Error('offline');
@@ -154,13 +155,18 @@ for (const beta of [1, 2]) test('beta ' + beta + ' upgrade and humidity controls
   assert.equal(updated[0], cached);
   assert.equal(cached.getService(S.AirPurifier), purifier);
   assert.equal(purifier.isPrimaryService, true);
-  assert.deepEqual(cached.services.map(s => s.UUID).sort(), [S.AccessoryInformation.UUID, S.AirPurifier.UUID,
-    S.HumiditySensor.UUID, S.AirQualitySensor.UUID, S.HumidifierDehumidifier.UUID].sort());
+  const services = () => cached.services.map(s => s.UUID).sort();
+  const complete = [S.AccessoryInformation.UUID, S.AirPurifier.UUID,
+    S.HumiditySensor.UUID, S.AirQualitySensor.UUID, S.HumidifierDehumidifier.UUID].sort();
+  // Cached controls stay while the purifier is offline. New ones wait for a reading.
+  assert.deepEqual(services(), beta === 1 ? complete
+    : [S.AccessoryInformation.UUID, S.AirPurifier.UUID, S.AirQualitySensor.UUID].sort());
   const active = purifier.getCharacteristic(C.Active);
   await assert.rejects(active.handleGetRequest());
   t.mock.timers.tick(5000);
   await settle();
   assert.equal(await active.handleGetRequest(), 1);
+  assert.deepEqual(services(), complete);
   assert.deepEqual(writes, []);
   const humidifier = cached.getService(S.HumidifierDehumidifier);
   const get = (service, field) => service.getCharacteristic(field).handleGetRequest();
