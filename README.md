@@ -1,5 +1,10 @@
 # Philips Air for Homebridge
 
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
+[![Node.js](https://img.shields.io/static/v1?label=node&message=26&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![License](https://img.shields.io/static/v1?label=license&message=BSD-2-Clause&color=blue)](LICENSE)
+
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
 
