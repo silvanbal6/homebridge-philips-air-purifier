@@ -13,7 +13,7 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const config = join(dir,'config.json');
   const devices = [{name:'Bedroom',protocol:'plain_coap',ip:'127.0.0.1'}];
-  await writeFile(config, JSON.stringify({platforms:[{platform:'philipsAir',devices}]}));
+  await writeFile(config, JSON.stringify({platforms:[{platform:'philipsAirNew',devices}]}));
   const socket = createSocket('udp4');
   socket.bind(5683,'127.0.0.1');
   await once(socket,'listening');

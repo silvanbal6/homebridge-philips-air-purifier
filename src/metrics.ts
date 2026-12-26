@@ -5,7 +5,7 @@ import {constants} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {createHash, randomUUID} from 'node:crypto';
 
-const spans = boundedChannel?.('homebridge-philips-air.applyStatus');
+const spans = boundedChannel?.('homebridge-philips-air-new.applyStatus');
 export function applyStatus(fn: () => void) {
   // Scope only synchronous HomeKit work. No device payload is attached.
   const scope = spans?.hasSubscribers ? spans.withScope({}) : undefined;
@@ -15,10 +15,10 @@ export function applyStatus(fn: () => void) {
 const temporal = (globalThis as typeof globalThis & {
   Temporal?: {Now: {instant(): {toString(): string}}}
 }).Temporal;
-const events = channel('homebridge-philips-air.connection');
+const events = channel('homebridge-philips-air-new.connection');
 export function statsFile(root: string, ip: string) {
   const key = createHash('sha256').update(ip).digest('hex').slice(0, 24);
-  return join(root, 'homebridge-philips-air', key + '.json');
+  return join(root, 'homebridge-philips-air-new', key + '.json');
 }
 
 async function checkDirectory(path: string) {

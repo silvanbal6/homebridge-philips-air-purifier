@@ -29,7 +29,7 @@ test('Node diagnostics closes its scope even when a HomeKit update throws', t =>
   if (!boundedChannel) return t.skip('Requires Node 26.1 or later');
   const {applyStatus} = require('../dist/metrics');
   const events = [];
-  const spans = boundedChannel('homebridge-philips-air.applyStatus');
+  const spans = boundedChannel('homebridge-philips-air-new.applyStatus');
   const handlers = {start:()=>events.push('start'),end:()=>events.push('end')};
   spans.subscribe(handlers);
   t.after(()=>spans.unsubscribe(handlers));

@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.3&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=26&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=BSD-2-Clause&color=blue)](LICENSE)
@@ -44,25 +44,33 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 3. Install it in the same npm environment as Homebridge:
 
    ```sh
-   npm install -g ./homebridge-philips-air-4.0.0-beta.2.tgz
+   npm install -g ./homebridge-philips-air-new-4.0.0-beta.3.tgz
    ```
 
 4. Restart Homebridge.
 
-**Do not update this plugin from npm or the Homebridge UI.** The fork still uses
-the original package name, so that can replace it with the original plugin.
+New versions are not offered in the Homebridge UI. Install them from the releases page.
 
-### Upgrading from the original plugin
+### Moving from the original plugin
 
-The fork replaces the original and keeps your settings and accessories. For the
-first start, keep the same IP addresses, protocols and bridge.
+The fork is a separate plugin, `homebridge-philips-air-new`, with its own settings
+and accessories. You can keep the original installed and move one purifier at a time:
 
-- Humidity and humidifier controls now appear by themselves if the purifier has
-  them. Temperature, lights and sensor log files are gone. The old options for all
-  of these are ignored.
-- Scenes with old humidity values still work: 25, 50, 75 and 100 select 40, 50,
-  60 and 70%. Check scenes that used a removed control.
-- Filter indicators now need `"filters": true`.
+1. Install the fork and restart Homebridge. The original keeps working.
+2. Remove one purifier from the original plugin's settings.
+3. Add it to the fork with the same IP address and protocol, then restart Homebridge.
+4. In Apple Home, put the new accessory in its room and add it to your scenes and
+   automations. The old one disappears by itself.
+5. When everything works, repeat for the next purifier and then uninstall the original.
+
+Do not set up the same purifier in both plugins at once, because they can interrupt
+each other. To go back, move the purifier to the original plugin's settings again.
+
+What is different:
+
+- Humidity and humidifier controls appear by themselves if the purifier has them.
+- There are no temperature, light or sensor log options.
+- Filter indicators need `"filters": true`.
 
 ## Configuration
 
@@ -70,7 +78,7 @@ Use the plugin settings page, or add this to `platforms` in your Homebridge conf
 
 ```json
 {
-  "platform": "philipsAir",
+  "platform": "philipsAirNew",
   "name": "Philips Air",
   "timeout_seconds": 5,
   "devices": [
@@ -159,7 +167,7 @@ index (IAI), so it can differ from the light on the AC3829.
   `plain_coap` is not encrypted. `http` uses Philips' own payload encryption
   without HTTPS.
 - Connection statistics are stored in the Homebridge storage folder under
-  `homebridge-philips-air`. They contain counters, times and connection state, not
+  `homebridge-philips-air-new`. They contain counters, times and connection state, not
   keys, serial numbers or raw device data.
 
 ## Development

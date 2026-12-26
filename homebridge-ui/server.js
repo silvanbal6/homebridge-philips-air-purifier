@@ -60,7 +60,7 @@ class Diagnostics extends HomebridgePluginUiServer {
   async devices() {
     try {
       const config = JSON.parse(await readFile(this.homebridgeConfigPath, 'utf8'));
-      const devices = config.platforms?.find(p => p.platform === 'philipsAir')?.devices ?? [];
+      const devices = config.platforms?.find(p => p.platform === 'philipsAirNew')?.devices ?? [];
       if (Array.isArray(devices) && validDevices(devices)) return devices;
     } catch { /* Keep Homebridge config contents out of IPC errors. */ }
     throw Error('Cannot load saved purifier settings.');

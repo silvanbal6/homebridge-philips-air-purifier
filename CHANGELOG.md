@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.0.0-beta.3
+
+Tested with simulated purifiers only.
+
+- The fork is now a separate plugin, `homebridge-philips-air-new`, with the platform
+  name `philipsAirNew`. It can run next to the original plugin.
+- It no longer takes over settings and accessories from the original plugin or from
+  beta 1 and 2. Purifiers have to be added again.
+
 ## 4.0.0-beta.2
 
 Tested with simulated purifiers only.

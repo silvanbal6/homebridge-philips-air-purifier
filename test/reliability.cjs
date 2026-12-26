@@ -174,7 +174,7 @@ async function optionalServices(t, states, cached) {
 }
 const plainPurifier = {pwr:'1',om:'2',mode:'M',cl:false,iaql:2,pm25:9};
 const oldAccessory = () => {
-  const a = new PlatformAccessory('Air', hap.uuid.generate('192.168.1.9'));
+  const a = new PlatformAccessory('Air', hap.uuid.generate('homebridge-philips-air-new:192.168.1.9'));
   a.addService(S.AirPurifier, 'Air');
   a.addService(S.HumiditySensor, 'Humidity', 'Humidity');
   a.addService(S.HumidifierDehumidifier, 'Humidifier', 'Humidifier');
@@ -201,7 +201,7 @@ test('humidity controls appear once and survive incomplete readings and a restar
   assert.equal(a.updates(), 1);
   for (let i = 0; i < 5; i++) await a.next();
   assert.deepEqual(a.has(), [true,true]);
-  Object.assign(a.accessory, {_associatedPlugin:'homebridge-philips-air', _associatedPlatform:'philipsAir'});
+  Object.assign(a.accessory, {_associatedPlugin:'homebridge-philips-air-new', _associatedPlatform:'philipsAirNew'});
   const restored = PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(a.accessory))));
   t.mock.timers.reset();
   const b = await optionalServices(t, [plainPurifier], restored);

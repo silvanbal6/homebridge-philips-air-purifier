@@ -123,7 +123,7 @@ for (const beta of [1, 2]) test('beta ' + beta + ' upgrade and humidity controls
   const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
   const {Service: S, Characteristic: C} = hap;
   const ip = '192.168.1.12';
-  const cached = new PlatformAccessory('Philips', hap.uuid.generate(ip));
+  const cached = new PlatformAccessory('Philips', hap.uuid.generate('homebridge-philips-air-new:' + ip));
   const purifier = cached.addService(S.AirPurifier, 'Philips');
   if (beta === 1) for (const type of [S.Lightbulb, S.Switch, S.FilterMaintenance, S.AirQualitySensor,
     S.HumidifierDehumidifier, S.HumiditySensor, S.TemperatureSensor]) {
@@ -216,7 +216,7 @@ test('stable ID keeps the original UUID through an address change and filter opt
   const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
   const {Service: S, Characteristic: C} = hap;
   const ip = '192.168.1.23';
-  const original = hap.uuid.generate(ip);
+  const original = hap.uuid.generate('homebridge-philips-air-new:' + ip);
   const a = new PlatformAccessory('Bedroom', original);
   a.addService(S.AirPurifier, 'Bedroom');
   const hosts = [];

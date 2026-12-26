@@ -3,8 +3,8 @@ import {bindPurifier} from './purifier';
 import {protocols} from './client';
 import {DeviceConfig, validDevices} from './configTypes';
 
-const plugin = 'homebridge-philips-air';
-const platform = 'philipsAir';
+const plugin = 'homebridge-philips-air-new';
+const platform = 'philipsAirNew';
 
 class PhilipsAir implements DynamicPlatformPlugin {
   private cached = new Map<string, PlatformAccessory>();
@@ -33,11 +33,12 @@ class PhilipsAir implements DynamicPlatformPlugin {
     const saved = [...this.cached.values()];
     const occupied = new Set(this.cached.keys());
     for (const device of devices) {
-      const legacy = this.api.hap.uuid.generate(device.ip);
+      // The original plugin uses the plain address. A prefix lets both run on one bridge.
+      const byAddress = this.api.hap.uuid.generate(plugin + ':' + device.ip);
       const matched = device.id && saved.find(a => a.context.stableId === device.id);
       const cached = matched || saved.find(a => (!a.context.stableId || !ids.has(a.context.stableId)) &&
-        (a.context.ip ? a.context.ip === device.ip : a.UUID === legacy));
-      let id = cached?.UUID ?? (device.id ? this.api.hap.uuid.generate(plugin + ':' + device.id) : legacy);
+        (a.context.ip ? a.context.ip === device.ip : a.UUID === byAddress));
+      let id = cached?.UUID ?? (device.id ? this.api.hap.uuid.generate(plugin + ':' + device.id) : byAddress);
       // A migrated purifier may still own the UUID originally generated from this IP.
       for (let n = 1; !cached && occupied.has(id); n++) {
         id = this.api.hap.uuid.generate(plugin + ':' + device.ip + ':' + n);
