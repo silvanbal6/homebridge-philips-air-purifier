@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.3&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.1&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=26&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=BSD-2-Clause&color=blue)](LICENSE)
@@ -44,7 +44,7 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 3. Install it in the same npm environment as Homebridge:
 
    ```sh
-   npm install -g ./homebridge-philips-air-new-4.0.0-beta.3.tgz
+   npm install -g ./homebridge-philips-air-new-4.0.0-beta.1.tgz
    ```
 
 4. Restart Homebridge.
