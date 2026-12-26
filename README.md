@@ -39,7 +39,7 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 3. Install it in the same npm environment as Homebridge:
 
    ```sh
-   npm install -g ./homebridge-philips-air-4.0.0-beta.11.tgz
+   npm install -g ./homebridge-philips-air-4.0.0-beta.1.tgz
    ```
 
 4. Restart Homebridge.

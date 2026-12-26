@@ -1,21 +1,31 @@
 # Changelog
 
-## 4.0.0-beta.11
+## 4.0.0-beta.1
 
 First release of this fork. Tested with simulated purifiers only.
+Changes since the original 3.5.2:
 
-- Marked the project as an unofficial fork. The plugin code is the same as in beta 10.
+### Changed
 
-## 4.0.0-beta.10
-
-Not released separately. Changes since beta 9:
-
-- CoAP requests are sent again when a packet is lost.
-- A purifier goes offline only after three failed status reads in a row. Failed or
-  refused commands no longer mark it offline.
-- Fan speed no longer gives an error in sleep and automatic modes.
+- Runs on Node.js 26 and Homebridge 2.6 or newer 2.x. Python is no longer needed.
+- Humidity and humidifier controls are always on. Filter indicators are optional.
+- Air quality uses PM2.5, with the allergen index as a fallback.
 - The sleep step sends mode `S` instead of `M`, following the Home Assistant
   integration for the AC2729 and AC3829. Not yet tested on a real purifier.
-- Commands can use all of `timeout_seconds`.
-- Humidity values from version 3 scenes work again. The slider now runs from 0 to 100.
-- A fan speed saved in a scene no longer cancels Auto or turns the purifier off.
+- The humidity target uses real percentages. Scenes with the old values still work.
+
+### Added
+
+- Live updates over encrypted CoAP.
+- Connection test, protocol detection and statistics on the settings page.
+- A stable `id`, so a purifier can change its IP address.
+
+### Improved
+
+- A purifier goes offline only after three failed status reads in a row.
+- Fan speed stays readable in sleep and automatic modes.
+- A fan speed saved in a scene does not cancel Auto or turn the purifier off.
+
+### Removed
+
+- Temperature, light controls and sensor log files.
