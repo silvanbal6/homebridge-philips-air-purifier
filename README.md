@@ -252,7 +252,8 @@ project is based on.
   To support its author, use the donation links there.
 - HTTP protocol: philips-air by David Maher, with code based on
   [py-air-control](https://github.com/rgerganov/py-air-control) by Radoslav Gerganov, MIT
-- Encrypted CoAP: [air-coap](https://github.com/hazzik/air-coap), MIT
+- Encrypted CoAP protocol: [aioairctrl](https://pypi.org/project/aioairctrl/) and its port
+  [air-coap](https://github.com/hazzik/air-coap), MIT
 - Reference for modes and field names:
   [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap) and
   [homebridge-philipsair-platform](https://www.npmjs.com/package/@atdr/homebridge-philipsair-platform)

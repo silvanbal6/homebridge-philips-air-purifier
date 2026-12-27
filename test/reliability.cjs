@@ -4,7 +4,7 @@ const {EventEmitter, once} = require('node:events');
 const {createSocket} = require('node:dgram');
 const {setTimeout: delay, setImmediate: settle} = require('node:timers/promises');
 const {parse, generate} = require('coap-packet');
-const {EncryptionContext} = require('air-coap');
+const {encrypt} = require('../dist/encryptedCoap');
 const hap = require('@homebridge/hap-nodejs');
 const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
 const clients = require('../dist/client');
@@ -20,8 +20,6 @@ async function device(t, encrypted, {drop = () => false, wait = () => 0}) {
   socket.bind(0, host);
   await once(socket, 'listening');
   t.after(() => socket.close());
-  const codec = new EncryptionContext();
-  codec.setClientKey('00000001');
   const seen = {sync: [], status: [], control: []};
   socket.on('message', async (message, peer) => {
     const {token, messageId, options, payload} = parse(message);
@@ -32,7 +30,7 @@ async function device(t, encrypted, {drop = () => false, wait = () => 0}) {
     let body = path === 'sync' ? '00000001' : '{"status":"success"}';
     if (path === 'status') {
       body = JSON.stringify({state:{reported:full}});
-      if (encrypted) body = codec.encrypt(body);
+      if (encrypted) body = encrypt('00000002', body);
     }
     await delay(wait(path));
     socket.send(generate({token, messageId, ack: true, code: '2.05', payload: Buffer.from(body)}), peer.port, host);

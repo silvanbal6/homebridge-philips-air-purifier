@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {EventEmitter, once} = require('node:events');
 const {createSocket} = require('node:dgram');
 const {parse, generate} = require('coap-packet');
-const {EncryptionContext} = require('air-coap');
+const {encrypt, decrypt} = require('../dist/encryptedCoap');
 const clients = require('../dist/client');
 const host = '127.0.0.1';
 
@@ -19,8 +19,6 @@ for (const protocol of ['plain', 'encrypted']) {
     socket.bind(0, host);
     await once(socket, 'listening');
     t.after(() => socket.close());
-    const codec = new EncryptionContext();
-    codec.setClientKey('00000001');
     let desired;
     socket.on('message', (message, peer) => {
       const {token, messageId, options, payload} = parse(message);
@@ -30,10 +28,10 @@ for (const protocol of ['plain', 'encrypted']) {
       if (path === 'sync') body = '00000001';
       if (path === 'status') {
         body = JSON.stringify({state: {reported: {pwr: '1'}}});
-        if (protocol === 'encrypted') body = codec.encrypt(body);
+        if (protocol === 'encrypted') body = encrypt('00000002', body);
       }
       if (path === 'control') {
-        const data = protocol === 'encrypted' ? codec.decrypt(payload.toString()) : payload.toString();
+        const data = protocol === 'encrypted' ? decrypt(payload.toString()) : payload.toString();
         desired = JSON.parse(data).state.desired;
         body = '{"status":"success"}';
       }

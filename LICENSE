@@ -54,13 +54,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
 
-Portions based on philips-air and py-air-control are licensed under the following
-terms:
+Portions based on philips-air, py-air-control, aioairctrl and air-coap are
+licensed under the following terms:
 
 MIT License
 
 Copyright (c) 2020 David Maher
 pyaircontrol.py Based on Code Copyright (c) 2019 Radoslav Gerganov <rgerganov@gmail.com>
+Copyright (c) 2020 betaboon, 2026 kongo09 (aioairctrl and air-coap)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

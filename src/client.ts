@@ -1,9 +1,9 @@
 import {createCipheriv, createDecipheriv, createDiffieHellman, randomBytes, randomInt} from 'node:crypto';
 import {createSocket} from 'node:dgram';
 import {addAbortListener} from 'node:events';
-import {CoAPClient} from 'air-coap';
 import {generate, parse, NamedOption} from 'coap-packet';
 import type {Status} from './deviceTypes';
+import {EncryptedCoap} from './encryptedCoap';
 import {readResponse} from './httpResponse';
 import {resend} from './resend';
 
@@ -75,27 +75,15 @@ export function http(host: string, timeout: number): Client {
 export function encrypted(host: string, timeout: number, port = 5683): Client {
   // Commands set absolute values, so a purifier may safely receive the same one twice.
   const connect = (signal: AbortSignal) =>
-    resend(signal, s => CoAPClient.create({host, signal: s, port}), unused => unused.shutdown());
-  async function exchange(values?: Values, signal = AbortSignal.timeout(timeout)) {
-    await using resources = new AsyncDisposableStack();
-    const client = await connect(signal);
-    resources.defer(() => client.shutdown());
-    if (!values) return (await resend(signal, s => client.getStatus({signal: s}))).status;
-    if (!await resend(signal, s => client.setControlValues(values, {signal: s, retryCount: 1}))) {
-      throw Error('Command rejected');
-    }
-    return {};
-  }
+    resend(signal, s => EncryptedCoap.open(host, port, s), unused => unused.close());
   return {
     async *observe(signal) {
-      await using resources = new AsyncDisposableStack();
-      const client = await connect(signal);
-      resources.defer(() => client.shutdown());
+      using connection = await connect(signal);
       // Each copy is its own observation. Keep the first to answer and end the others.
       const open = async (attempt: AbortSignal) => {
         const own = new AbortController();
         using _ = addAbortListener(attempt, () => own.abort());
-        const stream = client.observeStatus({signal: AbortSignal.any([signal, own.signal])});
+        const stream = connection.observe(AbortSignal.any([signal, own.signal]));
         const {value} = await stream.next();
         return {value, stream, end: () => own.abort()};
       };
@@ -107,8 +95,14 @@ export function encrypted(host: string, timeout: number, port = 5683): Client {
         end();
       }
     },
-    status: signal => exchange(undefined, signal),
-    async write(values, signal) { await exchange(values, signal); }
+    async status(signal = AbortSignal.timeout(timeout)) {
+      using connection = await connect(signal);
+      return await resend(signal, s => connection.status(s));
+    },
+    async write(values, signal = AbortSignal.timeout(timeout)) {
+      using connection = await connect(signal);
+      await resend(signal, s => connection.write(values, s));
+    }
   };
 }
 
