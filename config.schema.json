@@ -2,91 +2,116 @@
   "pluginAlias": "philipsAirNew",
   "pluginType": "platform",
   "singular": true,
-  "customUi": true,
-  "headerDisplay": "Control Philips air purifiers over your own network.",
+  "headerDisplay": "Each accessory includes an air purifier and air quality readings. Humidity and humidifier controls appear if the purifier reports them.",
   "schema": {
     "type": "object",
     "properties": {
       "name": {
         "title": "Name",
         "type": "string",
+        "required": true,
         "default": "Philips Air",
-        "description": "Shown in the Homebridge log."
+        "description": "A unique name for the accessory. It will be used as the accessory name in HomeKit."
       },
       "timeout_seconds": {
-        "title": "Timeout (seconds)",
+        "title": "Timeout Seconds",
         "type": "integer",
         "placeholder": 5,
+        "description": "Number of seconds to wait for a response from the purifier.",
         "minimum": 1,
-        "maximum": 60,
-        "description": "How long to wait for a purifier to answer."
+        "maximum": 60
       },
       "devices": {
-        "title": "Purifiers",
+        "title": "Devices",
         "type": "array",
+        "required": true,
+        "minLength": 1,
         "items": {
-          "title": "Purifier",
+          "title": "Air Purifier",
           "type": "object",
           "properties": {
             "name": {
               "title": "Name",
               "type": "string",
-              "placeholder": "Bedroom",
-              "maxLength": 64
+              "required": true,
+              "placeholder": "Living Room Purifier",
+              "description": "Name of your device."
             },
             "ip": {
-              "title": "IP address",
+              "title": "IP Address",
               "type": "string",
+              "required": true,
               "format": "ipv4",
-              "placeholder": "192.168.1.55"
+              "placeholder": "10.0.1.16",
+              "description": "IP address of your device."
             },
             "protocol": {
-              "title": "Connection",
+              "title": "Protocol",
               "type": "string",
+              "required": true,
+              "default": "http",
               "oneOf": [
-                {"title": "CoAP", "enum": ["coap"]},
-                {"title": "HTTP", "enum": ["http"]},
-                {"title": "Plain CoAP", "enum": ["plain_coap"]}
+                {
+                  "title": "HTTP",
+                  "enum": [
+                    "http"
+                  ]
+                },
+                {
+                  "title": "Plain CoAP",
+                  "enum": [
+                    "plain_coap"
+                  ]
+                },
+                {
+                  "title": "CoAP",
+                  "enum": [
+                    "coap"
+                  ]
+                }
               ],
-              "description": "HTTP is used when nothing is chosen."
+              "description": "Protocol used by your device."
             },
             "sleep_speed": {
-              "title": "Sleep speed",
+              "title": "Sleep Speed",
               "type": "boolean",
-              "description": "Adds sleep as the lowest fan speed. Newer models always include it."
-            },
-            "observe": {
-              "title": "Live updates",
-              "type": "boolean",
-              "description": "For CoAP only. On unless you turn it off."
-            },
-            "filters": {
-              "title": "Filter indicators",
-              "type": "boolean",
-              "description": "Shows when the filters that the purifier reports need replacing."
-            },
-            "polling": {
-              "title": "Check every (seconds)",
-              "type": "integer",
-              "placeholder": 60,
-              "minimum": 10,
-              "maximum": 3600
+              "description": "Include sleep as the lowest fan speed. Newer models always include it."
             },
             "allergic_func": {
-              "title": "Allergy mode instead of manual",
+              "title": "Allergic mode function",
               "type": "boolean",
-              "description": "Not used by newer models."
+              "description": "Use allergy mode when switching from automatic to manual control. Not used by newer models."
+            },
+            "polling": {
+              "title": "Polling interval in seconds",
+              "type": "integer",
+              "description": "Refresh interval in seconds (minimum 10, default 60).",
+              "minimum": 10,
+              "maximum": 3600,
+              "default": 60
             },
             "id": {
-              "title": "Fixed ID",
               "type": "string",
+              "title": "Stable device ID",
               "pattern": "^[a-zA-Z0-9_-]{1,64}$",
-              "description": "Lets the IP address change later. Do not change this ID."
+              "description": "Give each purifier a unique ID before changing its IP address. Keep this ID unchanged."
+            },
+            "observe": {
+              "type": "boolean",
+              "title": "Live updates for encrypted CoAP",
+              "default": true,
+              "description": "Fall back to polling when updates stop."
+            },
+            "filters": {
+              "type": "boolean",
+              "title": "Filter replacement indicators",
+              "default": false,
+              "description": "Show the pre-filter, HEPA, carbon and wick indicators that this purifier reports. Percentages require device-reported remaining and total hours."
             }
           }
         }
       }
-    },
-    "required": ["name"]
-  }
+    }
+  },
+  "customUi": true
 }
