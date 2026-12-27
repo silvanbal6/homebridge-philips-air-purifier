@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const names = {coap: 'CoAP', http: 'HTTP', plain_coap: 'Plain CoAP'};
-const issues = 'https://github.com/silvanbal6/philips-air/issues/new?';
+const issues = 'https://github.com/silvanbal6/homebridge-philips-air-purifier/issues/new?';
 let config;
 let items = []; // {device, savedIndex, ...parts of its card}
 let changed = false;
@@ -349,7 +349,7 @@ function repair(device) {
 
 async function start() {
   [config] = await homebridge.getPluginConfig();
-  config ??= {platform: 'philipsAirNew', name: 'Philips Air'};
+  config ??= {platform: 'philipsAirPurifier', name: 'Philips Air'};
   config.name ||= 'Philips Air';
   const saved = Array.isArray(config.devices) ? config.devices : [];
   saved.forEach((device, index) => {

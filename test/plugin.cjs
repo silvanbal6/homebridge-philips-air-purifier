@@ -71,7 +71,7 @@ test('HTTP session reads status and encrypts writes', async t => {
 
 for (const beta of [1, 2]) test('cached accessory ' + beta + ' and humidity controls', async t => {
   const ip = '192.168.1.12';
-  const cached = new PlatformAccessory('Philips', hap.uuid.generate('homebridge-philips-air-new:' + ip));
+  const cached = new PlatformAccessory('Philips', hap.uuid.generate('homebridge-philips-air-purifier:' + ip));
   cached.context.ip = ip;
   const purifier = cached.addService(S.AirPurifier, 'Philips');
   if (beta === 1) for (const type of [S.Lightbulb, S.Switch, S.FilterMaintenance, S.AirQualitySensor,
@@ -150,7 +150,7 @@ for (const beta of [1, 2]) test('cached accessory ' + beta + ' and humidity cont
 
 test('stable ID keeps the original UUID through an address change and filter opt-out', async t => {
   const ip = '192.168.1.23';
-  const original = hap.uuid.generate('homebridge-philips-air-new:' + ip);
+  const original = hap.uuid.generate('homebridge-philips-air-purifier:' + ip);
   const a = new PlatformAccessory('Bedroom', original);
   a.context.ip = ip;
   a.addService(S.AirPurifier, 'Bedroom');

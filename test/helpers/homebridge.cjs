@@ -33,7 +33,7 @@ async function launch(t, {devices = [{name: 'Air', ip: '192.168.1.9'}], client, 
 
 // What Homebridge does with an accessory between two starts.
 function restart(accessory) {
-  Object.assign(accessory, {_associatedPlugin: 'homebridge-philips-air-new', _associatedPlatform: 'philipsAirNew'});
+  Object.assign(accessory, {_associatedPlugin: 'homebridge-philips-air-purifier', _associatedPlatform: 'philipsAirPurifier'});
   return PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(accessory))));
 }
 

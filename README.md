@@ -1,20 +1,20 @@
 # Philips Air for Homebridge
 
-[![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/philips-air/releases)
-[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
+[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.1&color=orange)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
 
-Found a problem? [Report it here](https://github.com/silvanbal6/philips-air/issues).
-See [what changed](https://github.com/silvanbal6/philips-air/blob/main/CHANGELOG.md) in each version.
+Found a problem? [Report it here](https://github.com/silvanbal6/homebridge-philips-air-purifier/issues).
+See [what changed](https://github.com/silvanbal6/homebridge-philips-air-purifier/blob/main/CHANGELOG.md) in each version.
 
 ## Supported purifiers
 
 The plugin has commands for 40 models, including the AC2729 and AC3829. See the
-[full list of models](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md) for
+[full list of models](https://github.com/silvanbal6/homebridge-philips-air-purifier/blob/main/MODELS.md) for
 which ones are confirmed on a real purifier.
 
 Some purifiers only work through the Philips cloud, or stop allowing local control after
@@ -67,7 +67,7 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 24 or 22 (22.20 or newer).
 
 1. Back up Homebridge.
-2. Download the `.tgz` file from the [latest release](https://github.com/silvanbal6/philips-air/releases).
+2. Download the `.tgz` file from the [latest release](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases).
 3. Copy the file to the machine that runs Homebridge, then install it. Use the real
    path to the file.
 
@@ -76,13 +76,13 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.2.tgz
+   npm install /path/to/homebridge-philips-air-purifier-4.0.0-beta.1.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.2.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-purifier-4.0.0-beta.1.tgz
    ```
 
 4. Restart Homebridge.
@@ -96,7 +96,7 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 
 ```json
 {
-  "platform": "philipsAirNew",
+  "platform": "philipsAirPurifier",
   "name": "Philips Air",
   "timeout_seconds": 30,
   "devices": [
@@ -197,7 +197,7 @@ index (IAI), so it can differ from the light on the AC3829.
 - Connection statistics are saved every five minutes, and right away after a failed
   command or connection change, so "Last update" can lag behind.
 - Connection statistics are stored in the Homebridge storage folder under
-  `homebridge-philips-air-new`. They contain counters, times and connection state, not
+  `homebridge-philips-air-purifier`. They contain counters, times and connection state, not
   keys, serial numbers or raw device data.
 
 ## Credits and license

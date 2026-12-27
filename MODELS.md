@@ -53,4 +53,4 @@
 - **Newer models** show their readings, but have no controls.
 
 Is yours missing or not confirmed? See
-[Help add or test a model](https://github.com/silvanbal6/philips-air#help-add-or-test-a-model).
+[Help add or test a model](https://github.com/silvanbal6/homebridge-philips-air-purifier#help-add-or-test-a-model).

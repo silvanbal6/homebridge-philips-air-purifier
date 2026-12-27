@@ -12,7 +12,7 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const config = join(dir,'config.json');
   const devices = [{name:'Bedroom',protocol:'plain_coap',ip:'127.0.0.1'}];
-  await writeFile(config, JSON.stringify({platforms:[{platform:'philipsAirNew',devices}]}));
+  await writeFile(config, JSON.stringify({platforms:[{platform:'philipsAirPurifier',devices}]}));
   const allowReply = Promise.withResolvers();
   const {socket} = await coapPurifier(t, async (path,request,send)=>{
     await allowReply.promise;

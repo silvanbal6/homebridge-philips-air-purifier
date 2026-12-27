@@ -1,12 +1,5 @@
 # Changelog
 
-## 4.0.0-beta.2
-
-Nothing changes in how the plugin works.
-
-- New description in Homebridge.
-- Releases are now tested and published automatically.
-
 ## 4.0.0-beta.1
 
 First release of this fork. Tested with simulated purifiers only.
@@ -16,7 +9,7 @@ Changes since the original homebridge-philips-air 3.5.2:
 
 - **Separate plugin.** It has its own name, settings and accessories, so it can run next to the original.
 - **No Python needed.** The plugin talks to your purifiers directly over HTTP, encrypted CoAP or plain CoAP.
-- **40 models** have their own commands. Other newer models show their readings only. See [MODELS.md](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md).
+- **40 models** have their own commands. Other newer models show their readings only. See [MODELS.md](https://github.com/silvanbal6/homebridge-philips-air-purifier/blob/main/MODELS.md).
 - **New settings page** that also works in dark mode and on a phone, and checks what you enter.
 - **Find purifiers** looks for purifiers on your network, so you do not need to know the IP address.
 - **Test connection** finds the right protocol and shows the readings.
