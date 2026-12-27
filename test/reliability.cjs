@@ -125,25 +125,35 @@ test('fan speed stays readable in sleep and automatic modes', async t => {
   assert.equal(await (await accessory(t, {...full,om:'a',mode:'P'})).get(C.RotationSpeed), 25);
 });
 
-test('scenes keep Auto and On whatever order the controls arrive in', async t => {
+test('scenes send one consistent set of commands whatever order the controls arrive in', async t => {
   const a = await accessory(t, full);
   const run = async controls => {
-    a.writes.length = 0;
-    await Promise.all(controls.map(([c, v]) => a.set(c, v)));
-    await delay(550);
-    return a.writes.slice();
+    const results = [];
+    for (const order of [controls, controls.toReversed()]) {
+      a.writes.length = 0;
+      await Promise.all(order.map(([c, v]) => a.set(c, v)));
+      results.push(a.writes.slice());
+    }
+    assert.deepEqual(results[0], results[1]);
+    return results[0];
   };
-  const on = [C.Active,1], auto = [C.TargetAirPurifierState,1];
-  assert.deepEqual(await run([on,auto,[C.RotationSpeed,50]]), [{pwr:'1'},{mode:'P'}]);
-  assert.deepEqual((await run([[C.RotationSpeed,50],auto,on])).slice(1), [{mode:'P'},{pwr:'1'}]);
-  assert.deepEqual(await run([[C.RotationSpeed,0],on,auto]), [{pwr:'1'},{mode:'P'}]);
-  assert.deepEqual(await run([[C.RotationSpeed,0]]), [{pwr:'0'}]);
+  const on = [C.Active,1], off = [C.Active,0], auto = [C.TargetAirPurifierState,1];
+  const manual = [C.TargetAirPurifierState,0], speed = v => [C.RotationSpeed,v];
+  assert.deepEqual(await run([on,auto,speed(50)]), [{pwr:'1'},{mode:'P'}]);
+  assert.deepEqual(await run([speed(0),on,auto]), [{pwr:'1'},{mode:'P'}]);
+  assert.deepEqual(await run([on,manual,speed(50)]), [{pwr:'1'},{mode:'M',om:'2'}]);
+  assert.deepEqual(await run([off,speed(50),auto]), [{pwr:'0'}]);
+  assert.deepEqual(await run([off,speed(0)]), [{pwr:'0'}]);
+  assert.deepEqual(await run([speed(0)]), [{pwr:'0'}]);
+  assert.deepEqual(await run([manual]), [{mode:'M'}]);
 });
 
-test('version 3 humidity values select their original targets', async t => {
+test('humidity targets use the nearest supported value', async t => {
   const a = await accessory(t, full);
-  for (const value of [0,25,50,75,100,40,60,70]) await a.humidity(value);
-  assert.deepEqual(a.writes, [{func:'P'},...[40,50,60,70,40,60,70].map(rhset => ({rhset}))]);
+  for (const value of [40,50,60,70,75,20]) await a.humidity(value).catch(() => {});
+  assert.ok(a.writes.every(w => [40,50,60,70].includes(w.rhset)));
+  assert.deepEqual(a.writes.slice(0,4), [40,50,60,70].map(rhset => ({rhset})));
+  assert.ok(!a.writes.slice(4).some(w => w.rhset === 60));
 });
 
 test('a refused or failed command leaves readings available', async t => {
@@ -153,7 +163,7 @@ test('a refused or failed command leaves readings available', async t => {
   assert.equal(await a.get(C.Active), 1);
 });
 
-async function optionalServices(t, states, cached) {
+async function optionalServices(t, states, cached, config = {}) {
   t.mock.timers.enable({apis:['setTimeout']});
   const original = clients.protocols.get('http');
   let reads = 0, made = cached, Platform, updates = 0;
@@ -163,7 +173,7 @@ async function optionalServices(t, states, cached) {
     registerPlatformAccessories: (_, name, [a]) => { made = a; },
     updatePlatformAccessories: () => { updates++; }});
   require('../dist')(api);
-  const platform = new Platform({warn() {}, error() {}}, {devices:[{name:'Air',ip:'192.168.1.9'}]}, api);
+  const platform = new Platform({warn() {}, error() {}}, {devices:[{name:'Air',ip:'192.168.1.9',...config}]}, api);
   if (cached) platform.configureAccessory(cached);
   api.emit('didFinishLaunching');
   t.after(() => { api.emit('shutdown'); clients.protocols.set('http', original); });
@@ -173,13 +183,6 @@ async function optionalServices(t, states, cached) {
     next: async () => { t.mock.timers.tick(60000); await settle(); }};
 }
 const plainPurifier = {pwr:'1',om:'2',mode:'M',cl:false,iaql:2,pm25:9};
-const oldAccessory = () => {
-  const a = new PlatformAccessory('Air', hap.uuid.generate('homebridge-philips-air-new:192.168.1.9'));
-  a.addService(S.AirPurifier, 'Air');
-  a.addService(S.HumiditySensor, 'Humidity', 'Humidity');
-  a.addService(S.HumidifierDehumidifier, 'Humidifier', 'Humidifier');
-  return a;
-};
 
 test('a purifier without a humidifier has no humidity controls and no failing readings', async t => {
   const a = await optionalServices(t, [plainPurifier]);
@@ -209,11 +212,32 @@ test('humidity controls appear once and survive incomplete readings and a restar
   assert.deepEqual(b.has(), [true,true]);
 });
 
-test('leftover humidity controls go after three readings with the power on', async t => {
-  const off = {...plainPurifier,pwr:'0'};
-  const a = await optionalServices(t, [off,off,off,plainPurifier], oldAccessory());
-  for (let i = 0; i < 4; i++) await a.next();
+test('controls of a replaced purifier go when the new model does not report them', async t => {
+  const a = await optionalServices(t, [{...full,modelid:'AC3829/10'},{...plainPurifier,modelid:'AC3829/10'},
+    {...plainPurifier,modelid:'AC1715'}]);
+  await a.next();
   assert.deepEqual(a.has(), [true,true]);
   await a.next();
   assert.deepEqual(a.has(), [false,false]);
+});
+
+test('only reported filters appear, and a partial reading keeps them', async t => {
+  const a = await optionalServices(t, [{...plainPurifier,fltsts0:10,fltsts1:0},plainPurifier], undefined, {filters:true});
+  const names = () => a.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).map(s => s.subtype);
+  assert.deepEqual(names(), ['Pre-filter','HEPA filter']);
+  await a.next();
+  assert.deepEqual(names(), ['Pre-filter','HEPA filter']);
+});
+
+test('live updates start when the first observation request is lost', async t => {
+  // status copy 1 is lost, so only a repeated observation can answer.
+  const {seen, port} = await device(t, true, {drop: (path, count) => path === 'status' && count === 1});
+  const stream = clients.encrypted(host, 5000, port).observe(AbortSignal.timeout(5000));
+  assert.equal((await stream.next()).value.pwr, '1');
+  assert.equal(seen.status.length, 2);
+  await stream.return();
+});
+
+test('plain CoAP reports an unreachable network instead of crashing', async () => {
+  await assert.rejects(clients.plain('255.255.255.255', 500).status());
 });

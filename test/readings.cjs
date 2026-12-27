@@ -24,19 +24,6 @@ test('configuration rejects duplicate identities, bad protocols and ambiguous sw
   }
 });
 
-test('Node diagnostics closes its scope even when a HomeKit update throws', t => {
-  const {boundedChannel} = require('node:diagnostics_channel');
-  if (!boundedChannel) return t.skip('Requires Node 26.1 or later');
-  const {applyStatus} = require('../dist/metrics');
-  const events = [];
-  const spans = boundedChannel('homebridge-philips-air-new.applyStatus');
-  const handlers = {start:()=>events.push('start'),end:()=>events.push('end')};
-  spans.subscribe(handlers);
-  t.after(()=>spans.unsubscribe(handlers));
-  assert.throws(()=>applyStatus(()=>{throw Error('offline');}),/offline/);
-  assert.deepEqual(events,['start','end']);
-});
-
 test('both models and unidentified purifiers use the same PM2.5 bands', () => {
   for (const modelid of ['AC2729','AC3829/10',undefined]) {
     const values = [0,12,12.1,13,35,36,55,56,1000];
@@ -58,4 +45,18 @@ test('invalid PM2.5 falls back and flags the bad measurement', () => {
     assert.deepEqual(airReading({pm25,iaql:6}),{rating:3,pm25:undefined,fault:true});
   }
   assert.equal(airReading({iaql:99,pm25:-1}).rating,0);
+});
+
+test('readings outside their range are marked unusable', () => {
+  const {validateStatus} = require('../dist/readings');
+  const s = validateStatus({pwr:'1',rh:101,wl:-1,rhset:45,iaql:13,pm25:1001});
+  for (const key of ['rh','wl','rhset','iaql','pm25']) assert.ok(Number.isNaN(s[key]), key);
+  const ok = {pwr:'1',rh:45,wl:0,rhset:60,iaql:1,pm25:1000};
+  for (const [key, value] of Object.entries(ok)) assert.equal(validateStatus(ok)[key], value);
+});
+
+test('settings copied from the original plugin keep working', () => {
+  const {protocolOf} = require('../dist/configTypes');
+  assert.deepEqual([undefined,'','http_legacy','http','coap'].map(protocol => protocolOf({protocol})),
+    ['http','http','http','http','coap']);
 });

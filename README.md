@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.1&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=26&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=BSD-2-Clause&color=blue)](LICENSE)
@@ -44,7 +44,7 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 3. Install it in the same npm environment as Homebridge:
 
    ```sh
-   npm install -g ./homebridge-philips-air-new-4.0.0-beta.1.tgz
+   npm install -g ./homebridge-philips-air-new-4.0.0-beta.2.tgz
    ```
 
 4. Restart Homebridge.
@@ -70,7 +70,7 @@ What is different:
 
 - Humidity and humidifier controls appear by themselves if the purifier has them.
 - There are no temperature, light or sensor log options.
-- Filter indicators need `"filters": true`.
+- Filter indicators need `"filters": true` and appear once the purifier reports them.
 
 ## Configuration
 
@@ -142,7 +142,8 @@ Home. Do not change the `id` later.
   nearest supported value.
 - **Fan speed:** automatic modes can use a speed the slider cannot show. It then
   keeps the last known step, or the lowest step after a restart.
-- **Scenes:** Auto wins over a fan speed saved in the same scene.
+- **Scenes:** Off wins over everything else that would start the purifier, and Auto
+  wins over a fan speed saved in the same scene.
 - **Filters:** a percentage is shown only when the purifier reports both the
   remaining and total hours. Apple Home may hide these indicators.
 - **Lost requests:** CoAP requests are sent again after 1, 3, 7 and 15 seconds,
@@ -166,6 +167,8 @@ index (IAI), so it can differ from the light on the AC3829.
 - Prefer `coap` over `plain_coap` if your purifier supports it, because
   `plain_coap` is not encrypted. `http` uses Philips' own payload encryption
   without HTTPS.
+- Connection statistics are saved every five minutes, and right away after a command
+  or connection change, so "Last update" can lag behind.
 - Connection statistics are stored in the Homebridge storage folder under
   `homebridge-philips-air-new`. They contain counters, times and connection state, not
   keys, serial numbers or raw device data.

@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.0.0-beta.2
+
+Fixes from a full code review. Tested with simulated purifiers only.
+
+### Fixed
+
+- Losing the network could crash Homebridge when a purifier used plain CoAP.
+- A target humidity of 75% selected 60%. The slider now runs from 40 to 70%.
+- A scene that turns the purifier off no longer sends a fan speed afterwards.
+- One lost packet no longer stops live updates for five minutes.
+- Over HTTP, the first command after the purifier restarts now works.
+- Filter indicators appear only for filters the purifier reports.
+- Humidity, humidifier and filter controls go when you replace a purifier with a model that does not have them.
+- With invalid settings, controls show an error instead of pretending to work.
+- Accessories are removed when the last purifier is deleted from the settings.
+
+### Changed
+
+- All controls set by one scene are combined before anything is sent.
+- Connection statistics are saved less often, to spare SD cards.
+- Setting the target humidity to 0 no longer turns the humidifier off. Use its power button.
+
 ## 4.0.0-beta.1
 
 First release of this fork. Tested with simulated purifiers only.

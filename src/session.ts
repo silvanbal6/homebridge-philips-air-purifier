@@ -1,7 +1,7 @@
 import {validateStatus} from './readings';
 import {setTimeout as delay} from 'node:timers/promises';
 import type {Client, Values} from './client';
-import {applyStatus, type Metrics} from './metrics';
+import type {Metrics} from './metrics';
 import type {Status} from './deviceTypes';
 
 interface Options {
@@ -51,7 +51,7 @@ export class Session {
     const o = this.options;
     signal.throwIfAborted();
     const status = validateStatus(s);
-    applyStatus(() => o.report(status));
+    o.report(status);
     if (o.filters && !this.client.filters) o.reportFilters(s);
     if (this.failures) o.debug('Connection restored');
     this.failures = 0;

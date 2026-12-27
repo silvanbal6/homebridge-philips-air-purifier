@@ -1,24 +1,16 @@
-import {boundedChannel, channel} from 'node:diagnostics_channel';
 import {createHistogram} from 'node:perf_hooks';
 import {mkdir, lstat, open, rename, unlink} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {createHash, randomUUID} from 'node:crypto';
+import {plugin} from './names';
 
-const spans = boundedChannel?.('homebridge-philips-air-new.applyStatus');
-export function applyStatus(fn: () => void) {
-  // Scope only synchronous HomeKit work. No device payload is attached.
-  const scope = spans?.hasSubscribers ? spans.withScope({}) : undefined;
-  try { fn(); } finally { scope?.[Symbol.dispose](); }
-}
+// Routine updates reach the disk this often, to spare SD cards.
+export const saveInterval = 300000;
 
-const temporal = (globalThis as typeof globalThis & {
-  Temporal?: {Now: {instant(): {toString(): string}}}
-}).Temporal;
-const events = channel('homebridge-philips-air-new.connection');
 export function statsFile(root: string, ip: string) {
   const key = createHash('sha256').update(ip).digest('hex').slice(0, 24);
-  return join(root, 'homebridge-philips-air-new', key + '.json');
+  return join(root, plugin, key + '.json');
 }
 
 async function checkDirectory(path: string) {
@@ -66,7 +58,7 @@ export class Metrics {
   record(event: Event, ms?: number) {
     const s = this.state;
     const before = s.mode;
-    const stamp = temporal?.Now.instant().toString() ?? new Date().toISOString();
+    const stamp = new Date().toISOString();
     if (event === 'failed' || event === 'writeFailed') {
       if (event === 'failed') { s.failedReads++; s.mode = 'Offline'; }
       else s.failedWrites++;
@@ -87,8 +79,8 @@ export class Metrics {
     }
     const data = {...s, p95Ms: this.latency.count ? this.latency.percentile(95) : 0,
       timestamp: stamp};
-    if (events.hasSubscribers) events.publish({event, ...data});
-    if (!this.root || (before === s.mode && event === 'push' && performance.now() - this.lastSave < 10000)) return;
+    const routine = before === s.mode && ['poll', 'observe', 'push', 'failed'].includes(event);
+    if (!this.root || (routine && performance.now() - this.lastSave < saveInterval)) return;
     this.lastSave = performance.now();
     const path = statsFile(this.root, this.ip);
     this.pending = this.pending.then(() => saveSnapshot(path, data)).catch(() => {

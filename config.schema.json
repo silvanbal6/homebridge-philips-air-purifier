@@ -2,7 +2,7 @@
   "pluginAlias": "philipsAirNew",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "Each accessory includes an air purifier, humidifier, humidity and air quality readings.",
+  "headerDisplay": "Each accessory includes an air purifier and air quality readings. Humidity and humidifier controls appear if the purifier reports them.",
   "schema": {
     "type": "object",
     "properties": {
@@ -106,7 +106,7 @@
               "type": "boolean",
               "title": "Filter replacement indicators",
               "default": false,
-              "description": "Link pre-filter, HEPA, carbon and wick indicators to this purifier. Percentages require device-reported remaining and total hours."
+              "description": "Show the pre-filter, HEPA, carbon and wick indicators that this purifier reports. Percentages require device-reported remaining and total hours."
             }
           }
         }

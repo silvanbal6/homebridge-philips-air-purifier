@@ -1,5 +1,6 @@
 import {createCipheriv, createDecipheriv, createDiffieHellman, randomBytes, randomInt} from 'node:crypto';
 import {createSocket} from 'node:dgram';
+import {addAbortListener} from 'node:events';
 import {CoAPClient} from 'air-coap';
 import {generate, parse, NamedOption} from 'coap-packet';
 import type {Status} from './deviceTypes';
@@ -41,31 +42,33 @@ export function http(host: string, timeout: number): Client {
     return key;
   }
 
-  async function read(path: string, signal = AbortSignal.timeout(timeout)) {
+  // A restarted purifier forgets the key, so a failure with a saved one gets a second try.
+  async function withKey<T>(signal: AbortSignal, run: (key: Buffer) => Promise<T>): Promise<T> {
+    const saved = key !== undefined;
     try {
-      const decipher = createDecipheriv('aes-128-cbc', await session(signal), Buffer.alloc(16));
-      const data = Buffer.from(await request(path, signal), 'base64');
-      return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).subarray(2).toString());
+      return await run(await session(signal));
     } catch (error) {
       key = undefined;
-      throw error;
+      if (!saved || signal.aborted) throw error;
+      return withKey(signal, run);
     }
   }
+
+  const read = (path: string, signal = AbortSignal.timeout(timeout)) => withKey(signal, async secret => {
+    const decipher = createDecipheriv('aes-128-cbc', secret, Buffer.alloc(16));
+    const data = Buffer.from(await request(path, signal), 'base64');
+    return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).subarray(2).toString());
+  });
 
   return {
     status: signal => read('1/air', signal),
     firmware: signal => read('0/firmware', signal),
     filters: signal => read('1/fltsts', signal),
-    async write(values, signal = AbortSignal.timeout(timeout)) {
-      try {
-        const cipher = createCipheriv('aes-128-cbc', await session(signal), Buffer.alloc(16));
-        const body = Buffer.concat([cipher.update('AA' + JSON.stringify(values)), cipher.final()]);
-        await request('1/air', signal, body.toString('base64'));
-      } catch (error) {
-        key = undefined;
-        throw error;
-      }
-    }
+    write: (values, signal = AbortSignal.timeout(timeout)) => withKey(signal, async secret => {
+      const cipher = createCipheriv('aes-128-cbc', secret, Buffer.alloc(16));
+      const body = Buffer.concat([cipher.update('AA' + JSON.stringify(values)), cipher.final()]);
+      await request('1/air', signal, body.toString('base64'));
+    })
   };
 }
 
@@ -88,7 +91,21 @@ export function encrypted(host: string, timeout: number, port = 5683): Client {
       await using resources = new AsyncDisposableStack();
       const client = await connect(signal);
       resources.defer(() => client.shutdown());
-      yield* client.observeStatus({signal});
+      // Each copy is its own observation. Keep the first to answer and end the others.
+      const open = async (attempt: AbortSignal) => {
+        const own = new AbortController();
+        using _ = addAbortListener(attempt, () => own.abort());
+        const stream = client.observeStatus({signal: AbortSignal.any([signal, own.signal])});
+        const {value} = await stream.next();
+        return {value, stream, end: () => own.abort()};
+      };
+      const {value, stream, end} = await resend(signal, open, unused => unused.end());
+      try {
+        if (value) yield value;
+        yield* stream;
+      } finally {
+        end();
+      }
     },
     status: signal => exchange(undefined, signal),
     async write(values, signal) { await exchange(values, signal); }
@@ -112,8 +129,7 @@ export function plain(host: string, timeout: number, port = 5683): Client {
       payload: values ? Buffer.from(JSON.stringify({state: {desired: values}})) : undefined
     });
     const {promise, resolve, reject} = Promise.withResolvers<Status>();
-    const abort = () => reject(signal.reason);
-    signal.addEventListener('abort', abort, {once: true});
+    using _ = addAbortListener(signal, () => reject(signal.reason));
     socket.on('error', reject);
     socket.on('message', data => {
       try {
@@ -135,11 +151,11 @@ export function plain(host: string, timeout: number, port = 5683): Client {
       if (wait <= 8000) timer = setTimeout(() => send(wait * 2), wait);
     };
     try {
-      socket.connect(port, host, () => send(1000));
+      // Without a network route, connect passes an error to this callback.
+      socket.connect(port, host, ((error?: Error) => error ? reject(error) : send(1000)) as () => void);
       return await promise;
     } finally {
       clearTimeout(timer);
-      signal.removeEventListener('abort', abort);
     }
   }
   return {
@@ -150,7 +166,6 @@ export function plain(host: string, timeout: number, port = 5683): Client {
 
 export const protocols = new Map<string, (ip: string, timeout: number) => Client>([
   ['http', http],
-  ['http_legacy', http],
   ['coap', encrypted],
   ['plain_coap', plain]
 ]);

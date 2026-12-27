@@ -118,12 +118,13 @@ test('HTTP session reads status and encrypts writes', async t => {
   assert.equal(command, 'AA{"pwr":"0"}');
 });
 
-for (const beta of [1, 2]) test('beta ' + beta + ' upgrade and humidity controls', async t => {
+for (const beta of [1, 2]) test('cached accessory ' + beta + ' and humidity controls', async t => {
   const hap = require('@homebridge/hap-nodejs');
   const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
   const {Service: S, Characteristic: C} = hap;
   const ip = '192.168.1.12';
   const cached = new PlatformAccessory('Philips', hap.uuid.generate('homebridge-philips-air-new:' + ip));
+  cached.context.ip = ip;
   const purifier = cached.addService(S.AirPurifier, 'Philips');
   if (beta === 1) for (const type of [S.Lightbulb, S.Switch, S.FilterMaintenance, S.AirQualitySensor,
     S.HumidifierDehumidifier, S.HumiditySensor, S.TemperatureSensor]) {
@@ -218,6 +219,7 @@ test('stable ID keeps the original UUID through an address change and filter opt
   const ip = '192.168.1.23';
   const original = hap.uuid.generate('homebridge-philips-air-new:' + ip);
   const a = new PlatformAccessory('Bedroom', original);
+  a.context.ip = ip;
   a.addService(S.AirPurifier, 'Bedroom');
   const hosts = [];
   mockHttp(t, host => {
@@ -256,4 +258,62 @@ test('stable ID keeps the original UUID through an address change and filter opt
     api.emit('shutdown');
   }
   assert.deepEqual(hosts,[ip,'192.168.1.36']);
+});
+
+test('HTTP writes recover when a restarted purifier has forgotten the key', async t => {
+  const {createDiffieHellman, createCipheriv, createDecipheriv, randomBytes} = require('node:crypto');
+  let key, exchanges = 0;
+  const commands = [];
+  const seal = (data, secret) => {
+    const cipher = createCipheriv('aes-128-cbc', secret, Buffer.alloc(16));
+    return Buffer.concat([cipher.update(data), cipher.final()]);
+  };
+  t.mock.method(global, 'fetch', async (url, options) => {
+    if (url.endsWith('/security')) {
+      exchanges++;
+      const dh = createDiffieHellman(clients.P, 'hex', clients.G, 'hex');
+      const hellman = dh.generateKeys('hex');
+      key = randomBytes(16);
+      const secret = dh.computeSecret(JSON.parse(options.body).diffie, 'hex').subarray(0,16);
+      return Response.json({hellman, key: seal(key, secret).toString('hex')});
+    }
+    if (!key) return new Response('', {status:400});
+    if (options.method === 'GET') return new Response(seal('AA{"pwr":"1"}', key).toString('base64'));
+    const decipher = createDecipheriv('aes-128-cbc', key, Buffer.alloc(16));
+    commands.push(Buffer.concat([decipher.update(Buffer.from(options.body, 'base64')), decipher.final()]).toString());
+    return new Response('');
+  });
+  const client = clients.http(host, 1500);
+  await client.status();
+  key = undefined;
+  await client.write({pwr:'0'});
+  assert.deepEqual(commands, ['AA{"pwr":"0"}']);
+  assert.equal(exchanges, 2);
+});
+
+test('missing or invalid settings never leave controls that pretend to work', async t => {
+  const hap = require('@homebridge/hap-nodejs');
+  const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
+  const {Service: S, Characteristic: C} = hap;
+  for (const devices of [undefined, [{name:'Air',ip:'192.168.1.9'},{name:'Air',ip:'192.168.1.9'}]]) {
+    const removed = [], errors = [];
+    const api = Object.assign(new EventEmitter(), {hap, platformAccessory: PlatformAccessory,
+      registerPlatform: (_, name, ctor) => { api.Platform = ctor; },
+      unregisterPlatformAccessories: (_, name, list) => removed.push(...list)});
+    require('../dist')(api);
+    const platform = new api.Platform({warn() {}, error: m => errors.push(m)}, {devices}, api);
+    const a = new PlatformAccessory('Air', hap.uuid.generate('x'));
+    a.addService(S.AirPurifier, 'Air');
+    platform.configureAccessory(a);
+    api.emit('didFinishLaunching');
+    if (!devices) {
+      assert.deepEqual(removed, [a]);
+      continue;
+    }
+    assert.deepEqual(removed, []);
+    assert.equal(errors.length, 1);
+    const active = a.getService(S.AirPurifier).getCharacteristic(C.Active);
+    await assert.rejects(active.handleSetRequest(1));
+    await assert.rejects(active.handleGetRequest());
+  }
 });

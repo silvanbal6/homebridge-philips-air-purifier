@@ -1,17 +1,25 @@
 import type {Status} from './deviceTypes';
 
+export const humidityTargets = [40, 50, 60, 70];
+const between = (min: number, max: number) => (v: unknown): v is number => typeof v === 'number' && v >= min && v <= max;
+const validPm25 = between(0, 1000);
+const validIndex = (v: unknown): v is number => between(1, 12)(v) && Number.isInteger(v);
+const ranges = new Map<string, (v: unknown) => boolean>([
+  ['rh', between(0, 100)], ['wl', between(0, 100)], ['pm25', validPm25], ['iaql', validIndex],
+  ['rhset', v => humidityTargets.includes(v as number)]
+]);
+
 // AC2729 manual p. 6 (PM2.5), AC3829 manual p. 9 (IAI fallback).
 // Both scales use HomeKit Good, Fair, Inferior and Poor.
 export function airReading({iaql, pm25}: Status) {
-  if (pm25 != null && Number.isFinite(pm25) && pm25 >= 0 && pm25 <= 1000) {
+  if (validPm25(pm25)) {
     const rating = pm25 <= 12 ? 2 : pm25 <= 35 ? 3 : pm25 <= 55 ? 4 : 5;
     return {rating, pm25, fault: false};
   }
-  const validIndex = iaql != null && Number.isInteger(iaql) && iaql >= 1 && iaql <= 12;
   return {
-    rating: validIndex ? 1 + Math.ceil(iaql / 3) : 0,
+    rating: validIndex(iaql) ? 1 + Math.ceil(iaql / 3) : 0,
     pm25: undefined,
-    fault: pm25 != null || (iaql != null && !validIndex)
+    fault: pm25 != null || (iaql != null && !validIndex(iaql))
   };
 }
 
@@ -44,7 +52,8 @@ export function validateStatus(input: unknown): Status {
   for (const key of ['rh','rhset','pm25','iaql','wl','fltsts0','fltsts1','fltsts2','wicksts',
     'flttotal0','flttotal1','flttotal2','wicktotal'] as const) {
     const value = raw[key];
-    if (value != null) status[key] = typeof value === 'number' && Number.isFinite(value) ? value : NaN;
+    // NaN marks a reading that is present but unusable.
+    if (value != null) status[key] = (ranges.get(key) ?? Number.isFinite)(value) ? value as number : NaN;
   }
   return status;
 }

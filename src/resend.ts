@@ -1,3 +1,5 @@
+import {addAbortListener} from 'node:events';
+
 // UDP can lose a request or its reply. Start another copy when nothing arrives,
 // but keep earlier copies waiting so that slow firmware can still answer them.
 const waits = [1000, 2000, 4000, 8000];
@@ -8,8 +10,7 @@ export async function resend<T>(signal: AbortSignal, run: (signal: AbortSignal) 
   const finished = new AbortController();
   const active = AbortSignal.any([signal, finished.signal]);
   const {promise, resolve, reject} = Promise.withResolvers<T>();
-  const abort = () => reject(signal.reason);
-  signal.addEventListener('abort', abort, {once: true});
+  using _ = addAbortListener(signal, () => reject(signal.reason));
   let timer: NodeJS.Timeout | undefined;
   let settled = false;
   const launch = (attempt: number) => {
@@ -26,7 +27,6 @@ export async function resend<T>(signal: AbortSignal, run: (signal: AbortSignal) 
   } finally {
     settled = true;
     clearTimeout(timer);
-    signal.removeEventListener('abort', abort);
     finished.abort();
   }
 }

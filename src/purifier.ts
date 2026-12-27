@@ -1,69 +1,31 @@
 import type {API, Characteristic, Logging, PlatformAccessory} from 'homebridge';
-import type {Client, Values} from './client';
+import type {Client} from './client';
+import {commands, type Intent} from './commands';
 import {DeviceConfig, pollingMs} from './configTypes';
 import {setImmediate as sameRequest} from 'node:timers/promises';
 import type {Status} from './deviceTypes';
 import {Metrics} from './metrics';
-import {airReading, label, remainingPercent} from './readings';
+import {airReading, humidityTargets, label, remainingPercent} from './readings';
 import {Session} from './session';
 
-function bindFilters(api: API, a: PlatformAccessory, retained: Set<PlatformAccessory['services'][number]>,
-  online: () => boolean, failure: () => Error) {
-  const {Service: S, Characteristic: C} = api.hap;
-  const air = a.getService(S.AirPurifier)!;
-  const filters = [
-    ['fltsts0', 'flttotal0', 'Pre-filter'], ['fltsts1', 'flttotal1', 'HEPA filter'],
-    ['fltsts2', 'flttotal2', 'Active carbon filter'], ['wicksts', 'wicktotal', 'Wick filter']
-  ] as const;
-  return filters.map(([key, total, name]) => {
-    const service = a.getServiceById(S.FilterMaintenance, name) ?? a.addService(S.FilterMaintenance, name, name);
-    retained.add(service);
-    air.addLinkedService(service);
-    let percent: number | undefined;
-    let life = service.testCharacteristic(C.FilterLifeLevel) ? service.getCharacteristic(C.FilterLifeLevel) : undefined;
-    const readLife = () => {
-      if (!online() || percent == null) throw failure();
-      return percent;
-    };
-    life?.onGet(readLife);
-    const indicator = service.getCharacteristic(C.FilterChangeIndication);
-    let known = false;
-    indicator.onGet(() => {
-      if (!online() || !known) throw failure();
-      return indicator.value;
-    });
-    return (data: Status) => {
-      const hours = data[key];
-      known = typeof hours === 'number' && Number.isFinite(hours) && hours >= 0;
-      percent = remainingPercent(hours, data[total]);
-      if (percent != null) {
-        life ??= service.getCharacteristic(C.FilterLifeLevel).onGet(readLife);
-        life.updateValue(percent);
-      }
-      if (known) indicator.updateValue(Number(hours === 0));
-    };
-  });
-}
-
-// Version 3 scenes saved humidity as 25, 50, 75 or 100. Zero turned humidification off.
-function humidityTarget(value: number) {
-  const legacy = new Map([[25, 40], [75, 60], [100, 70]]).get(value);
-  return legacy ?? Math.min(70, Math.max(40, Math.round(value / 10) * 10));
-}
+const filterFields = [
+  ['fltsts0', 'flttotal0', 'Pre-filter'], ['fltsts1', 'flttotal1', 'HEPA filter'],
+  ['fltsts2', 'flttotal2', 'Active carbon filter'], ['wicksts', 'wicktotal', 'Wick filter']
+] as const;
 
 export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: DeviceConfig, client: Client, timeout: number) {
   const {Service: S, Characteristic: C} = api.hap;
   const info = a.getService(S.AccessoryInformation)!;
   const air = a.getService(S.AirPurifier) ?? a.addService(S.AirPurifier, d.name);
-  const humidity = a.getService(S.HumiditySensor) ?? new S.HumiditySensor('Humidity', 'Humidity');
   const quality = a.getService(S.AirQualitySensor) ?? a.addService(S.AirQualitySensor, 'Air quality', 'Air quality');
+  // These join the accessory only once the purifier reports them.
+  const humidity = a.getService(S.HumiditySensor) ?? new S.HumiditySensor('Humidity', 'Humidity');
   const humidifier = a.getService(S.HumidifierDehumidifier)
     ?? new S.HumidifierDehumidifier('Humidifier', 'Humidifier');
-  // Humidity controls join the accessory only once the purifier reports them.
-  const retained = new Set([info, air, humidity, quality, humidifier]);
-  const failure = () => new api.hap.HapStatusError(api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
-  let online = false;
-  const filterServices = d.filters ? bindFilters(api, a, retained, () => online, failure) : [];
+  const filters = !d.filters ? [] : filterFields.map(([hours, total, name]) =>
+    ({hours, total, service: a.getServiceById(S.FilterMaintenance, name) ?? new S.FilterMaintenance(name, name)}));
+  const filterServices = filters.map(f => f.service);
+  const retained = new Set([info, air, humidity, quality, humidifier, ...filterServices]);
   for (const service of [...a.services]) {
     if (!retained.has(service)) {
       air.removeLinkedService(service);
@@ -94,42 +56,65 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const humidifyOnly = C.TargetHumidifierDehumidifierState.HUMIDIFIER;
   humidifier.getCharacteristic(C.TargetHumidifierDehumidifierState)
     .updateValue(humidifyOnly).setProps({validValues: [humidifyOnly]});
-  const targets = [40, 50, 60, 70];
-  if (!targets.includes(Number(threshold.value))) threshold.updateValue(40);
-  // Accept the version 3 range. A narrower one makes HomeKit reject its saved scenes.
-  threshold.setProps({minValue: 0, maxValue: 100, minStep: 5});
+  if (!humidityTargets.includes(Number(threshold.value))) threshold.updateValue(40);
+  threshold.setProps({minValue: 40, maxValue: 70, minStep: 10});
 
   // Never serve HomeKit defaults or stale readings for absent sensor fields.
+  let online = false;
+  const failure = () => new api.hap.HapStatusError(api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   const available = new Set<Characteristic>();
+  const availableFilters = new Set<Characteristic>();
+  const gate = (field: Characteristic, known: Set<Characteristic>) => field.onGet(() => {
+    if (!online || !known.has(field) || field.value == null) throw failure();
+    return field.value;
+  });
   for (const field of [active, current, target, speed, rh, measured, rating, pm25, enabled, state, water, threshold, lock, humidityLock]) {
-    field.onGet(() => {
-      if (!online || !available.has(field) || field.value == null) throw failure();
-      return field.value;
-    });
+    gate(field, available);
   }
-  const report = (field: Characteristic, value: number) => {
-    available.add(field);
+  for (const service of filterServices) {
+    if (a.services.includes(service)) air.addLinkedService(service);
+    gate(service.getCharacteristic(C.FilterChangeIndication), availableFilters);
+    if (service.testCharacteristic(C.FilterLifeLevel)) gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters);
+  }
+  const report = (field: Characteristic, value: number, known = available) => {
+    known.add(field);
     field.updateValue(value);
   };
-  const optional = [
-    {key: 'hasHumidity', service: humidity, missing: 0, reported: (s: Status) => Number.isFinite(s.rh)},
-    {key: 'hasHumidifier', service: humidifier, missing: 0,
-      reported: (s: Status) => s.func === 'PH' || Number.isFinite(s.rhset) || Number.isFinite(s.wl)}
-  ];
-  const updateServices = (s: Status) => {
+
+  // An incomplete reading must not remove controls and break scenes. They go only
+  // when a different model answers and its next reading does not include them.
+  const unconfirmed = new Set<typeof air>();
+  const show = (services: Array<[typeof air, boolean]>) => {
     let changed = false;
-    for (const item of optional) {
-      const attached = a.services.includes(item.service);
-      if (item.reported(s)) {
-        a.context[item.key] = true;
-        if (!attached) { a.addService(item.service); changed = true; }
-      } else if (attached && !a.context[item.key] && Number(s.pwr) === 1 && ++item.missing >= 3) {
-        // Left over from an earlier version. One incomplete reading must not break scenes.
-        a.removeService(item.service);
+    for (const [service, reported] of services) {
+      const attached = a.services.includes(service);
+      if (reported && !attached) {
+        a.addService(service);
+        if (filterServices.includes(service)) air.addLinkedService(service);
+        changed = true;
+      } else if (!reported && attached && unconfirmed.has(service)) {
+        air.removeLinkedService(service);
+        a.removeService(service);
         changed = true;
       }
+      unconfirmed.delete(service);
     }
     if (changed) api.updatePlatformAccessories([a]);
+  };
+  const reportFilters = (data: Status) => {
+    availableFilters.clear();
+    // A failed or partial read says nothing about which filters exist.
+    if (!filters.some(f => data[f.hours] != null)) return;
+    show(filters.map(({hours, total, service}) => {
+      const left = data[hours];
+      const known = typeof left === 'number' && Number.isFinite(left) && left >= 0;
+      if (known) report(service.getCharacteristic(C.FilterChangeIndication), Number(left === 0), availableFilters);
+      const percent = remainingPercent(left, data[total]);
+      if (percent != null) {
+        report(gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters), percent, availableFilters);
+      }
+      return [service, known];
+    }));
   };
   let poweredSince: number | undefined;
   let lastSpeed: number | undefined;
@@ -139,6 +124,10 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     const hardware = label(s.hwversion);
     const serial = label(s.serialNumber) ?? label(s.serial);
     if (model) {
+      if (a.context.model && a.context.model !== model) {
+        for (const service of [humidity, humidifier, ...filterServices]) unconfirmed.add(service);
+      }
+      a.context.model = model;
       info.updateCharacteristic(C.Model, model);
     }
     if (firmware) info.updateCharacteristic(C.FirmwareRevision, firmware);
@@ -176,7 +165,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
       unavailable();
       log.warn(d.name + ': status unavailable, retrying');
     },
-    reportFilters: data => filterServices.forEach(update => update(data)),
+    reportFilters,
     report: s => {
       const power = Number(s.pwr);
       if (!power) poweredSince = undefined;
@@ -195,64 +184,60 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
       // Automatic modes can report a speed outside the slider. Keep the last one, or the lowest.
       if (!power || s.om != null) report(speed, power ? lastSpeed ?? step : 0);
       metadata(s);
+      // validateStatus turns values outside their range into NaN.
       const humidityValue = s.rh ?? NaN;
       const setpoint = s.rhset ?? NaN;
-      const validHumidity = humidityValue >= 0 && humidityValue <= 100;
+      const validHumidity = Number.isFinite(humidityValue);
       sensor(humidity, validHumidity, !validHumidity && (power === 1 || s.rh != null));
       if (validHumidity) {
         report(rh, humidityValue);
         report(measured, humidityValue);
       }
-      if (targets.includes(setpoint)) report(threshold, setpoint);
+      if (Number.isFinite(setpoint)) report(threshold, setpoint);
       updateQuality(s);
-      if (s.wl != null && s.wl >= 0 && s.wl <= 100) report(water, s.wl > 0 ? 100 : 0);
+      if (Number.isFinite(s.wl)) report(water, s.wl ? 100 : 0);
       if (!power || s.func === 'PH' || s.func === 'P') {
         const on = power === 1 && s.func === 'PH';
-        const idle = s.wl === 0 || (validHumidity && targets.includes(setpoint) && humidityValue >= setpoint);
+        const idle = s.wl === 0 || humidityValue >= setpoint;
         const H = C.CurrentHumidifierDehumidifierState;
         report(enabled, Number(on));
         report(state, !on ? H.INACTIVE : idle ? H.IDLE : H.HUMIDIFYING);
       }
-      updateServices(s);
+      show([[humidity, validHumidity], [humidifier, s.func === 'PH' || s.rhset != null || s.wl != null]]);
       online = true;
     }
   });
-  // A failed command says nothing about the readings. The follow-up read decides availability.
-  const write = (values: Values) => session.write(values).catch(() => {
-    log.warn(d.name + ': command failed or timed out');
-    throw failure();
-  });
-  enabled.onSet(value => write(value ? {pwr: '1', func: 'PH'} : {func: 'P'}));
-  threshold.onSet(value => {
-    return write(value ? {rhset: humidityTarget(Number(value))} : {func: 'P'});
-  });
-  // Scenes send every saved control at once. A saved speed must not undo Auto or On.
-  let autoAt = -Infinity;
-  let onAt = -Infinity;
-  const justNow = (time: number) => performance.now() - time < 500;
-  active.onSet(value => {
-    onAt = value ? performance.now() : -Infinity;
-    return write({pwr: value ? '1' : '0'});
-  });
+
+  // Collect every control in one HomeKit request, then decide what to send.
+  let batch: {intent: Intent; done: Promise<void>} | undefined;
+  const send = async () => {
+    await sameRequest();
+    const {intent} = batch!;
+    batch = undefined;
+    try {
+      await Promise.all(commands(intent, levels, d.allergic_func ? 'A' : 'M').map(values => session.write(values)));
+    } catch {
+      // This says nothing about the readings. The follow-up read decides availability.
+      log.warn(d.name + ': command failed or timed out');
+      throw failure();
+    }
+  };
+  const request = (change: Intent) => {
+    batch ??= {intent: {}, done: send()};
+    Object.assign(batch.intent, change);
+    return batch.done;
+  };
+  active.onSet(value => request({on: Boolean(value)}));
+  target.onSet(value => request({auto: Boolean(value)}));
+  speed.onSet(value => request({speed: Number(value)}));
+  enabled.onSet(value => request({humidify: Boolean(value)}));
+  threshold.onSet(value => request({humidityTarget: Math.min(70, Math.max(40, Math.round(Number(value) / 10) * 10))}));
   for (const [source, other] of [[lock, humidityLock], [humidityLock, lock]]) {
     source.onSet(async value => {
-      await write({cl: Boolean(value)});
+      await request({lock: Boolean(value)});
       other.updateValue(Number(value));
     });
   }
-  target.onSet(value => {
-    autoAt = value ? performance.now() : -Infinity;
-    return write({mode: value ? 'P' : d.allergic_func ? 'A' : 'M'});
-  });
-  speed.onSet(async value => {
-    // Let the other controls in the same HomeKit request arrive before turning off.
-    if (!value) await sameRequest();
-    if (justNow(autoAt) || (!value && justNow(onAt))) return;
-    if (!value) return write({pwr: '0'});
-    const om = levels[Math.ceil(Number(value) / step) - 1];
-    // Both the AC2729 and AC3829 use a separate mode for sleep.
-    return write({mode: om === 's' ? 'S' : 'M', om});
-  });
   session.start();
   return () => session.stop();
 }

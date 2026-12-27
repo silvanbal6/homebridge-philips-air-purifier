@@ -22,6 +22,9 @@ export function deviceAddress(ip: unknown): ip is string {
   return a > 0 && a < 224 && !(a === 169 && b === 254);
 }
 
+// Settings copied from the original plugin can still say http_legacy.
+export const protocolOf = ({protocol}: {protocol?: string}) => !protocol || protocol === 'http_legacy' ? 'http' : protocol;
+
 export function pollingMs(seconds?: number) {
   return Math.min(3600, Math.max(10, Number(seconds) || 60)) * 1000;
 }
@@ -32,7 +35,7 @@ export function validDevices(devices: DeviceConfig[]) {
   const ids = new Set<string>();
   return devices.every(d => {
     if (!d || !label(d.name) || !deviceAddress(d.ip) ||
-        ips.has(d.ip) || !protocols.has(d.protocol ?? 'http')) return false;
+        ips.has(d.ip) || !protocols.has(protocolOf(d))) return false;
     if (d.id != null && d.id !== '') {
       if (typeof d.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(d.id) || ids.has(d.id)) return false;
       ids.add(d.id);

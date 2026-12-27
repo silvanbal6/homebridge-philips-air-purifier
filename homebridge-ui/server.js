@@ -1,25 +1,24 @@
 const {HomebridgePluginUiServer} = require('@homebridge/plugin-ui-utils');
 const {readFile} = require('node:fs/promises');
 const {protocols} = require('../dist/client');
-const {pollingMs, validDevices} = require('../dist/configTypes');
-const {readSnapshot} = require('../dist/metrics');
+const {pollingMs, protocolOf, validDevices} = require('../dist/configTypes');
+const {platform} = require('../dist/names');
+const {readSnapshot, saveInterval} = require('../dist/metrics');
 const {validateStatus, airReading} = require('../dist/readings');
+
+const usable = value => Number.isFinite(value) ? value : undefined;
 
 async function stats(root, device) {
   if (!root) return null;
   try {
     const s = await readSnapshot(root, device.ip);
-    const stale = Date.now() - Date.parse(s.timestamp) > pollingMs(device.polling) + 75000;
-    return {mode: stale && s.mode !== 'Stopped' ? 'Stale' : s.mode, updates: s.updates,
-      failedReads: s.failedReads, failedWrites: s.failedWrites, writes: s.writes,
-      lastUpdate: s.lastUpdate, lastError: s.lastError, lastErrorAt: s.lastErrorAt,
-      reconnects: s.reconnects, fallbacks: s.fallbacks, lastMs: s.lastMs, p95Ms: s.p95Ms};
+    const stale = Date.now() - Date.parse(s.timestamp) > pollingMs(device.polling) + saveInterval + 75000;
+    return {...s, mode: stale && s.mode !== 'Stopped' ? 'Stale' : s.mode};
   } catch { return null; }
 }
 
 async function check(device, detect) {
-  const configured = device.protocol === 'http_legacy' ? 'http' : device.protocol || 'http';
-  const candidates = new Set([configured]);
+  const candidates = new Set([protocolOf(device)]);
   if (detect) {
     for (const protocol of ['coap', 'http', 'plain_coap']) candidates.add(protocol);
   }
@@ -29,9 +28,9 @@ async function check(device, detect) {
       const client = protocols.get(protocol)(device.ip, 3500);
       const s = validateStatus(await client.status());
       return {protocol, ms: Math.round(performance.now() - start), model: s.modelid, firmware: s.swversion || s.version,
-        power: Number(s.pwr), humidity: s.rh >= 0 && s.rh <= 100 ? s.rh : undefined,
-        target: [40,50,60,70].includes(s.rhset) ? s.rhset : undefined, pm25: airReading(s).pm25,
-        index: Number.isInteger(s.iaql) && s.iaql >= 1 && s.iaql <= 12 ? s.iaql : undefined};
+        power: Number(s.pwr), humidity: usable(s.rh),
+        target: usable(s.rhset), pm25: airReading(s).pm25,
+        index: usable(s.iaql)};
     } catch { /* Never return device payloads or transport exceptions to the UI. */ }
   }
   return {error: 'No valid Philips response. Check power, address and protocol.'};
@@ -42,8 +41,8 @@ class Diagnostics extends HomebridgePluginUiServer {
 
   constructor() {
     super();
-    this.onRequest('/devices', async () => (await this.devices()).map(({name, protocol}) =>
-      ({name, protocol: protocol || 'http'})));
+    this.onRequest('/devices', async () => (await this.devices()).map(d =>
+      ({name: d.name, protocol: protocolOf(d)})));
     this.onRequest('/stats', async () => Promise.all((await this.devices()).map(d => stats(this.homebridgeStoragePath, d))));
     this.onRequest('/check', async ({index, detect}) => {
       // Only a saved device index can select a target.
@@ -60,7 +59,7 @@ class Diagnostics extends HomebridgePluginUiServer {
   async devices() {
     try {
       const config = JSON.parse(await readFile(this.homebridgeConfigPath, 'utf8'));
-      const devices = config.platforms?.find(p => p.platform === 'philipsAirNew')?.devices ?? [];
+      const devices = config.platforms?.find(p => p.platform === platform)?.devices ?? [];
       if (Array.isArray(devices) && validDevices(devices)) return devices;
     } catch { /* Keep Homebridge config contents out of IPC errors. */ }
     throw Error('Cannot load saved purifier settings.');
