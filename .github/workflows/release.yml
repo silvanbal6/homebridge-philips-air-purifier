@@ -5,12 +5,15 @@ on:
   push:
     branches: [main]
     paths: [package.json, .github/workflows/release.yml]
+  # Only tests, never publishes.
+  pull_request:
+    paths: [package.json, package-lock.json, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency: release
+concurrency: release-${{ github.ref }}
 
 jobs:
   test:
