@@ -171,9 +171,9 @@ test('a refused or failed command leaves readings available', async t => {
 async function optionalServices(t, states, cached, config = {}) {
   t.mock.timers.enable({apis:['setTimeout']});
   let reads = 0;
-  const {accessories: [accessory], updates} = await launch(t, {cached, devices: [{name:'Air',ip:'192.168.1.9',...config}],
+  const {accessories: [accessory], updates, warnings} = await launch(t, {cached, devices: [{name:'Air',ip:'192.168.1.9',...config}],
     client: () => ({status: async () => states[Math.min(reads++, states.length - 1)]})});
-  return {accessory, updates: () => updates.length,
+  return {accessory, warnings, updates: () => updates.length,
     has: () => [S.HumiditySensor, S.HumidifierDehumidifier].map(type => !!accessory.getService(type)),
     next: async () => { t.mock.timers.tick(60000); await settle(); }};
 }
@@ -216,12 +216,36 @@ test('controls of a replaced purifier go when the new model does not report them
   assert.deepEqual(a.has(), [false,false]);
 });
 
-test('only reported filters appear, and a partial reading keeps them', async t => {
-  const a = await optionalServices(t, [{...plainPurifier,fltsts0:10,fltsts1:0},plainPurifier], undefined, {filters:true});
-  const names = () => a.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).map(s => s.subtype);
-  assert.deepEqual(names(), ['Pre-filter','HEPA filter']);
-  await a.next();
-  assert.deepEqual(names(), ['Pre-filter','HEPA filter']);
+test('every filter appears, and the one that needs attention first is linked and last', async t => {
+  const hours = {fltsts0:180,flttotal0:360,fltsts1:480,flttotal1:4800};
+  const carbon = {fltsts2:1200,flttotal2:2400};
+  const a = await optionalServices(t, [{...plainPurifier,...hours},{...plainPurifier,...hours,...carbon,fltsts0:0},
+    {...plainPurifier,...hours,...carbon,fltsts0:0},{...plainPurifier,...hours,...carbon,fltsts0:360},plainPurifier],
+  undefined, {filters:true});
+  const air = a.accessory.getService(S.AirPurifier);
+  const shown = () => a.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).map(s =>
+    [s.subtype, ...[C.FilterChangeIndication, C.FilterLifeLevel].map(c => s.getCharacteristic(c).value)].join(' '));
+  const seen = [shown()];
+  for (let i = 0; i < 4; i++) {
+    await a.next();
+    seen.push(shown());
+    assert.deepEqual(air.linkedServices.map(s => s.subtype), ['Filter']);
+  }
+  const due = ['Pre-filter 1 0','HEPA filter 0 10','Active carbon filter 0 50','Filter 1 0'];
+  const renewed = ['Pre-filter 0 100','HEPA filter 0 10','Active carbon filter 0 50','Filter 0 10'];
+  assert.deepEqual(seen, [['Pre-filter 0 50','HEPA filter 0 10','Filter 0 10'], due, due, renewed, renewed]);
+  assert.deepEqual(a.warnings, ['Air: Pre-filter needs attention']);
+  const names = accessory => accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID)
+    .map(s => s.getCharacteristic(C.ConfiguredName).value);
+  assert.deepEqual(names(a.accessory), ['Pre-filter','HEPA filter','Active carbon filter','Most urgent filter']);
+  // A name chosen in an app survives a restart.
+  await a.accessory.getServiceById(S.FilterMaintenance, 'HEPA filter').getCharacteristic(C.ConfiguredName).handleSetRequest('Mine');
+  const restored = restart(a.accessory);
+  t.mock.timers.reset();
+  const b = await optionalServices(t, [{...plainPurifier,...hours,...carbon}], restored, {filters:true});
+  assert.deepEqual(names(b.accessory), ['Pre-filter','Mine','Active carbon filter','Most urgent filter']);
+  assert.deepEqual(b.accessory.getService(S.AirPurifier).linkedServices.map(s => s.subtype), ['Filter']);
+  assert.equal(b.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).length, 4);
 });
 
 test('plain CoAP reports an unreachable network instead of crashing', async () => {

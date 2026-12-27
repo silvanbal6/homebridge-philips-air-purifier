@@ -1,7 +1,7 @@
 # Philips Air for Homebridge
 
 [![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
-[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.1&color=orange)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
+[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
@@ -37,7 +37,7 @@ You need a GitHub account. Reports are public, so read them before you post.
   your model reports it
 - **Humidifier (AC2729, AC3829 and similar):** on or off, target humidity (40, 50, 60 or 70%), water empty or available
 - **Sensors:** air quality, PM2.5, and humidity if your model measures it
-- **Filters (optional):** pre-filter, HEPA, carbon and wick replacement indicators
+- **Filters (optional):** pre-filter, HEPA, carbon and wick. Apple Home shows the one that needs attention first
 
 The plugin's settings page can also find purifiers on your network, test the connection,
 show connection statistics and create a model report.
@@ -86,13 +86,13 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-purifier-4.0.0-beta.1.tgz
+   npm install /path/to/homebridge-philips-air-purifier-4.0.0-beta.2.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-purifier-4.0.0-beta.1.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-purifier-4.0.0-beta.2.tgz
    ```
 
 4. Restart Homebridge.
@@ -132,7 +132,7 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 | `sleep_speed` | `false` | Adds sleep as the lowest fan speed. Use `true` for the AC2729 and AC3829. Other listed models always include it |
 | `polling` | `60` | Seconds between status reads, 10 to 3600 |
 | `observe` | `true` | Live updates, for `coap` only |
-| `filters` | `false` | Shows filter replacement indicators |
+| `filters` | `false` | Shows filter indicators |
 | `allergic_func` | `false` | Uses allergy mode when you leave automatic mode. Only for models that have an allergy mode |
 
 ### Finding purifiers
@@ -182,9 +182,10 @@ Home. Do not change the `id` later.
   keeps the last known step, or the lowest step after a restart.
 - **Scenes:** Off wins over everything else that would start the purifier, and Auto
   wins over a fan speed saved in the same scene.
-- **Filters:** a percentage is shown only when the purifier reports both the
-  remaining and total hours. Apple Home warns when any filter is due, but shows the
-  condition and life of only one.
+- **Filters:** Apple Home shows one filter for each purifier, so the plugin adds
+  "Most urgent filter", the one that needs attention first. The Homebridge log says which
+  one is due. Other HomeKit apps, such as Eve, can show every filter. A percentage is
+  shown only when the purifier reports both the remaining and total hours.
 - **Lost requests:** CoAP requests are sent again after 1, 3, 7 and 15 seconds,
   within `timeout_seconds`.
 

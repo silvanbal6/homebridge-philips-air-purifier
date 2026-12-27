@@ -21,9 +21,20 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const humidity = a.getService(S.HumiditySensor) ?? new S.HumiditySensor('Humidity', 'Humidity');
   const humidifier = a.getService(S.HumidifierDehumidifier)
     ?? new S.HumidifierDehumidifier('Humidifier', 'Humidifier');
+  // Other HomeKit apps show every filter. Apple Home shows only one for each purifier, so an extra
+  // indicator, the only linked one, reports the filter that needs attention first.
   const filters = !d.filters ? [] : filterFields.map(([hours, total, name]) =>
-    ({hours, total, service: a.getServiceById(S.FilterMaintenance, name) ?? new S.FilterMaintenance(name, name)}));
-  const filterServices = filters.map(f => f.service);
+    ({hours, total, name, service: a.getServiceById(S.FilterMaintenance, name) ?? new S.FilterMaintenance(name, name)}));
+  const filter = d.filters ? a.getServiceById(S.FilterMaintenance, 'Filter') ?? new S.FilterMaintenance('Most urgent filter', 'Filter')
+    : undefined;
+  const filterServices = [...filters.map(f => f.service), ...filter ? [filter] : []];
+  // Without this, apps such as Eve call every filter "Filter Maintenance". Keep a name someone chose.
+  const nameFilter = (service: typeof air, name: string) => {
+    if (service.testCharacteristic(C.ConfiguredName)) return;
+    service.addCharacteristic(C.ConfiguredName).updateValue(name);
+  };
+  for (const {service, name} of filters) nameFilter(service, name);
+  if (filter) nameFilter(filter, 'Most urgent filter');
   const retained = new Set([info, air, humidity, quality, humidifier, ...filterServices]);
   for (const service of [...a.services]) {
     if (!retained.has(service)) {
@@ -87,8 +98,8 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   for (const field of [active, current, target, speed, rh, measured, rating, pm25, enabled, state, water, threshold, lock, humidityLock]) {
     gate(field, available);
   }
+  if (filter && a.services.includes(filter)) air.addLinkedService(filter);
   for (const service of filterServices) {
-    if (a.services.includes(service)) air.addLinkedService(service);
     gate(service.getCharacteristic(C.FilterChangeIndication), availableFilters);
     if (service.testCharacteristic(C.FilterLifeLevel)) gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters);
   }
@@ -105,7 +116,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
       const attached = a.services.includes(service);
       if (reported && !attached) {
         a.addService(service);
-        if (filterServices.includes(service)) air.addLinkedService(service);
+        if (service === filter) air.addLinkedService(service);
         changed = true;
       } else if (!reported && attached && unconfirmed.has(service)) {
         air.removeLinkedService(service);
@@ -116,20 +127,31 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     }
     if (changed) api.updatePlatformAccessories([a]);
   };
+  let due: string[] = [];
+  const reportFilter = (service: typeof air, empty: boolean, percent?: number) => {
+    report(service.getCharacteristic(C.FilterChangeIndication), Number(empty), availableFilters);
+    if (percent != null) report(gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters), percent, availableFilters);
+  };
   const reportFilters = (data: Status) => {
     availableFilters.clear();
     // A failed or partial read says nothing about which filters exist.
-    if (!filters.some(f => data[f.hours] != null)) return;
-    show(filters.map(({hours, total, service}) => {
-      const left = data[hours];
-      const known = left != null && left >= 0;
-      if (known) report(service.getCharacteristic(C.FilterChangeIndication), Number(left === 0), availableFilters);
-      const percent = remainingPercent(left, data[total]);
-      if (percent != null) {
-        report(gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters), percent, availableFilters);
-      }
-      return [service, known];
-    }));
+    if (!filter || !filters.some(f => data[f.hours] != null)) return;
+    const known = filters.filter(f => data[f.hours]! >= 0)
+      .map(f => ({...f, empty: data[f.hours] === 0, percent: remainingPercent(data[f.hours], data[f.total])}));
+    for (const f of known) reportFilter(f.service, f.empty, f.percent);
+    show(filters.map(({service}) => [service, known.some(f => f.service === service)]));
+    const empty = known.filter(f => f.empty).map(f => f.name);
+    // Apple Home does not say which filter it means, so the log does.
+    for (const name of empty) if (!due.includes(name)) log.warn(d.name + ': ' + name + ' needs attention');
+    due = empty;
+    const percents = known.map(f => f.percent).filter(p => p != null);
+    if (known.length) {
+      reportFilter(filter, empty.length > 0, empty.length ? 0 : percents.length ? Math.min(...percents) : undefined);
+      // Apple Home has shown the last filter in the list, so keep this one there.
+      const last = a.services.findLast(service => service.UUID === S.FilterMaintenance.UUID);
+      if (last !== filter && a.services.includes(filter)) a.removeService(filter);
+    }
+    show([[filter, known.length > 0]]);
   };
   let poweredSince: number | undefined;
   let lastSpeed: number | undefined;

@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.0.0-beta.2
+
+Checked in Apple Home and Eve on an iPhone, still with simulated purifiers only.
+
+### New
+
+- **Most urgent filter.** Apple Home shows only one filter for each purifier. With filter indicators on, that is now the
+  one that needs attention first. The Homebridge log says which one is due.
+- Every filter has its own name in other HomeKit apps, such as Eve. They were all called "Filter Maintenance".
+- Apple Home screenshots in the README.
+
+### Fixed
+
+- The target humidity bar no longer runs outside its slider in Apple Home. The slider now goes from 0 to 100%. The
+  purifier still gets 40, 50, 60 or 70%, so a lower or higher setting moves to 40 or 70%.
+
+After updating, close Apple Home and open it again if the filter is missing.
+
 ## 4.0.0-beta.1
 
 First release of this fork. Tested with simulated purifiers only.
