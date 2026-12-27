@@ -87,6 +87,27 @@ test('live updates skip old and damaged packets and are confirmed', async t => {
     [[1012, true, false], [1011, true, false], [1013, true, false], [1014, false, true]]);
 });
 
+test('a lost block and an unreadable update do not stop live updates', async t => {
+  const long = status({n: 2, extra: 'x'.repeat(100)});
+  let lost = false;
+  const {connection, signal} = await purifier(t, async (path, request, send) => {
+    if (request.options.some(o => o.name === 'Block2')) {
+      if (lost) send(long.slice(256), [{name: 'Block2', value: Buffer.from([1 << 4 | 4])}]);
+      lost = true;
+      return;
+    }
+    send(status({n: 1}), [observe(1)]);
+    await delay(20);
+    send('unreadable', [observe(2)]);
+    await delay(20);
+    send(long.slice(0, 256), [observe(3), {name: 'Block2', value: Buffer.from([8 | 4])}]);
+  });
+  const values = [];
+  for await (const {n} of connection.observe(signal)) if (values.push(n) === 2) break;
+  assert.deepEqual(values, [1, 2]);
+  assert.ok(lost);
+});
+
 test('errors, refusals, closing and deadlines end a request', async t => {
   let mode = 'error';
   const {connection, signal} = await purifier(t, (path, request, send, raw) => {

@@ -20,12 +20,19 @@ function el(tag, props = {}, ...children) {
 
 const protocolOf = d => d.protocol === 'plain_coap' || d.protocol === 'coap' ? d.protocol : 'http';
 
+// The same rules as label() and deviceAddress() in the plugin, which refuses the whole list otherwise.
+const badText = /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+const octet = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const ipv4 = new RegExp(`^${octet}\\.${octet}\\.${octet}\\.${octet}$`);
+const bytes = text => new TextEncoder().encode(text).length;
+
 function problems({device: d}) {
   const others = items.map(i => i.device).filter(o => o !== d);
-  const parts = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(d.ip ?? '')?.slice(1).map(Number);
-  const validIp = parts && parts.every(n => n < 256) && parts[0] > 0 && parts[0] < 224;
+  const [, a, b] = ipv4.exec(d.ip ?? '') ?? [];
+  const validIp = a > 0 && a < 224 && !(a === '169' && b === '254');
+  const name = d.name?.trim();
   return {
-    name: d.name?.trim() ? '' : 'Enter a name.',
+    name: !name ? 'Enter a name.' : bytes(name) > 64 ? 'This name is too long.' : badText.test(d.name) ? 'This name has hidden characters.' : '',
     ip: !validIp ? 'Enter an address like 192.168.1.55.' : others.some(o => o.ip === d.ip) ? 'Another purifier uses this address.' : '',
     id: !d.id ? '' : !/^[\w-]{1,64}$/.test(d.id) ? 'Use only letters, numbers, - and _.'
       : others.some(o => o.id === d.id) ? 'Another purifier uses this ID.' : ''
@@ -44,10 +51,17 @@ async function update() {
 }
 
 async function save() {
-  await homebridge.updatePluginConfig([config]);
-  await homebridge.savePluginConfig();
-  changed = false;
-  items.forEach((item, index) => { item.savedIndex = index; item.refresh(); });
+  const saving = items;
+  changed = false; // An edit during the save sets this again.
+  try {
+    await homebridge.updatePluginConfig([config]);
+    await homebridge.savePluginConfig();
+  } catch (error) {
+    changed = true;
+    throw error;
+  }
+  saving.forEach((item, index) => { item.savedIndex = index; });
+  for (const item of items) item.refresh();
   homebridge.toast.success('Restart Homebridge to use the new settings.', 'Settings saved');
 }
 
@@ -120,7 +134,7 @@ function tester(item) {
   const hint = el('small');
   const result = el('div', {className: 'result', hidden: true, 'aria-live': 'polite'});
   const report = el('div', {className: 'report', hidden: true});
-  const reportButton = el('button', {type: 'button', className: 'link', textContent: 'Create model report'});
+  const reportButton = el('button', {type: 'button', className: 'link'});
 
   // The server only talks to saved purifiers, so save changes first.
   async function ask(path, show) {
@@ -176,6 +190,7 @@ function tester(item) {
     const ready = valid();
     button.textContent = changed ? 'Save and test' : 'Test connection';
     button.disabled = item.busy || !ready;
+    reportButton.textContent = changed ? 'Save and create model report' : 'Create model report';
     reportButton.disabled = item.busy || !ready;
   };
   return {node: el('div', {}, el('div', {className: 'test'}, button, hint), result), reportButton, report, refresh};
@@ -255,7 +270,7 @@ function addItem(device, savedIndex, open) {
       ['Response time', s.lastMs ? s.lastMs + ' ms' : null],
       ['Last problem', s.lastError ? s.lastError + ', ' + ago(s.lastErrorAt) : 'None']]));
   };
-  items.push(item);
+  items = [...items, item];
   $('list').append(item.card);
   item.refresh();
   return name.input;
@@ -282,12 +297,24 @@ function useTheme() {
   if (color !== 'rgba(0, 0, 0, 0)') document.body.style.setProperty('--accent', color);
 }
 
+// Settings edited by hand can hold values that the plugin refuses. Make them usable here.
+function repair(device) {
+  const fixed = {...device, protocol: protocolOf(device)};
+  for (const key of ['name', 'ip', 'id']) if (fixed[key] != null) fixed[key] = String(fixed[key]);
+  for (const key of ['sleep_speed', 'allergic_func', 'observe', 'filters']) {
+    if (typeof fixed[key] !== 'boolean') delete fixed[key];
+  }
+  return fixed;
+}
+
 async function start() {
   [config] = await homebridge.getPluginConfig();
   config ??= {platform: 'philipsAirNew', name: 'Philips Air'};
   config.name ||= 'Philips Air';
-  const devices = Array.isArray(config.devices) ? config.devices : [];
-  devices.forEach((device, index) => addItem(device, index, devices.length === 1));
+  const saved = Array.isArray(config.devices) ? config.devices : [];
+  saved.forEach((device, index) => {
+    if (device && typeof device === 'object') addItem(repair(device), index, saved.length === 1);
+  });
   showEmpty();
   numberInput($('timeout'), config, 'timeout_seconds', 1, 60);
   $('add').onclick = () => {
@@ -302,6 +329,7 @@ async function start() {
   document.addEventListener('load', useTheme, true);
   new MutationObserver(useTheme).observe(document.body, {attributes: true, attributeFilter: ['class']});
   $('app').hidden = false;
+  if (JSON.stringify(saved) !== JSON.stringify(items.map(i => i.device))) update();
   await refreshStats();
   const timer = setInterval(refreshStats, 10000);
   window.addEventListener('pagehide', () => clearInterval(timer), {once: true});

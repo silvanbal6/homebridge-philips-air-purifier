@@ -3,6 +3,7 @@ import {createSocket} from 'node:dgram';
 import {EventEmitter, on} from 'node:events';
 import {generate, parse, NamedOption, Packet, ParsedPacket} from 'coap-packet';
 import type {Status} from './deviceTypes';
+import {resend} from './resend';
 
 // Encrypted CoAP as spoken by aioairctrl and air-coap (MIT, see LICENSE).
 // A message is an 8-digit counter, the AES-128-CBC data and a SHA-256 digest, all in hex.
@@ -89,9 +90,17 @@ export class EncryptedCoap {
       const number = numberOption(packet, 'Observe');
       const mark = {number: number ?? 0, time: Date.now()};
       if (number != null && last && !isNewer(last, mark)) continue;
-      yield await this.readStatus(packet, signal);
+      let status: Status | undefined;
+      try {
+        status = await this.readStatus(packet, signal);
+      } catch {
+        signal.throwIfAborted(); // One unreadable update is skipped. The next one replaces it.
+      }
+      if (status) {
+        yield status;
+        last = mark;
+      }
       if (number == null) throw Error('The purifier ended live updates');
-      last = mark;
     }
   }
 
@@ -129,7 +138,8 @@ export class EncryptedCoap {
       length += packet.payload.length;
       if (!(block & 8)) break;
       if (!packet.payload.length || length % size || length > 65536) throw Error('Invalid CoAP block');
-      packet = await this.request('GET', 'status', {signal, block: length / size << 4 | block & 7});
+      const next = length / size << 4 | block & 7;
+      packet = await resend(signal, s => this.request('GET', 'status', {signal: s, block: next}));
     }
     return JSON.parse(decrypt(Buffer.concat(parts).toString())).state.reported;
   }
