@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0-beta.2
+
+Nothing changes in how the plugin works.
+
+- New description in Homebridge.
+- Releases are now tested and published automatically.
+
 ## 4.0.0-beta.1
 
 First release of this fork. Tested with simulated purifiers only.
