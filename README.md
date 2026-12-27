@@ -18,8 +18,8 @@ project.
 
 ## Supported purifiers
 
-"Tested" means that someone used this plugin with a real purifier. Every other model
-has only been tried with a simulated one.
+"Tested" means that someone used this plugin with a real purifier. The commands for
+models that are not tested come from other open source projects.
 
 | Model | Fan speeds | Real purifier |
 |---|---|---|
