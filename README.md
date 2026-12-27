@@ -198,11 +198,12 @@ for what changed in each version.
 
 ## Credits and license
 
-[BSD 2-Clause](LICENSE). Copyright 2026 silvanbal6 for this fork, and 2020 David Maher
-and Nik_Dev for the original plugin.
+Copyright (c) 2026, silvanbal6\
+Copyright (c) 2020, David Maher | Nik_Dev
 
-Most of the code has been rewritten, but the fork is based on the original and still
-contains parts of it. If you share it, keep both license files.
+This project is a modified version of homebridge-philips-air and is licensed under the
+[BSD 2-Clause License](LICENSE). Portions are based on software licensed under the
+[MIT License](LICENSE-http).
 
 - Original plugin: [homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air).
   To support its author, use the donation links there.
