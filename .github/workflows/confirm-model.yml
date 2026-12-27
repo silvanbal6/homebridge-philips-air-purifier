@@ -1,0 +1,40 @@
+name: Confirm model
+
+# Add the label "confirmed" to an issue to prepare the change as a pull request.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  confirm:
+    if: github.event.label.name == 'confirmed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - id: update
+        run: node .github/confirm.mjs
+      - if: steps.update.outputs.model != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODEL: ${{ steps.update.outputs.model }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          branch="confirm-$MODEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Confirm $MODEL"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "$branch" --title "Confirm $MODEL" --body "Closes #$ISSUE" || {
+              echo "::error::Open it yourself: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+              exit 1
+            }
+          fi

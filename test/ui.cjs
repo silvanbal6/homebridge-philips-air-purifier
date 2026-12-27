@@ -56,6 +56,8 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
   assert.equal(result.serial,undefined);
   assert.equal(result.model,'AC2729');
   assert.equal(result.humidity,44);
+  assert.equal(result.version,require('../package.json').version);
+  assert.equal(result.firmware,undefined);
   assert.equal(result.secret,undefined);
   const {report} = await request('/report',{index:0});
   assert.match(report,/^modelid: "AC2729"$/m);

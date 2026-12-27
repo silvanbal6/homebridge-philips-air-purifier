@@ -5,11 +5,12 @@ const {pollingMs, protocolOf, validDevices} = require('../dist/configTypes');
 const {findPurifiers} = require('../dist/find');
 const {platform} = require('../dist/names');
 const {currentStats} = require('../dist/metrics');
-const {validateStatus, airReading} = require('../dist/readings');
+const {validateStatus, airReading, readFields} = require('../dist/readings');
 const {translate} = require('../dist/models');
 const {modelReport} = require('../dist/report');
 const {version} = require('../package.json');
 
+const unknown = () => ({});
 const usable = value => Number.isFinite(value) ? value : undefined;
 
 // Try the saved protocol, then the others, until one gives a usable answer.
@@ -18,16 +19,19 @@ async function tryProtocols(device, use) {
   for (const protocol of candidates) {
     const start = performance.now();
     try {
-      const raw = await protocols.get(protocol)(device.ip).status(AbortSignal.timeout(3500));
-      return use(raw, protocol, Math.round(performance.now() - start));
+      const client = protocols.get(protocol)(device.ip);
+      const raw = await client.status(AbortSignal.timeout(3500));
+      return await use(raw, protocol, Math.round(performance.now() - start), client);
     } catch { /* Never return raw device payloads or transport exceptions to the UI. */ }
   }
   return {error: 'No answer. Check that the purifier has power and that the IP address is right.'};
 }
 
-const check = (raw, protocol, ms) => {
+const check = async (raw, protocol, ms, client) => {
   const s = validateStatus(translate(raw));
-  return {protocol, ms, model: s.modelid, readOnly: s.steps === 0,
+  // Over HTTP, only the firmware details name the model.
+  const details = s.modelid ? s : await client.firmware?.(AbortSignal.timeout(3500)).then(readFields).catch(unknown) ?? {};
+  return {protocol, ms, version, model: details.modelid, firmware: details.swversion ?? details.version, readOnly: s.steps === 0,
     power: Number(s.pwr), humidity: usable(s.rh), pm25: airReading(s).pm25, index: usable(s.iaql)};
 };
 const report = (raw, protocol) => ({report: modelReport(raw, protocol, version)});

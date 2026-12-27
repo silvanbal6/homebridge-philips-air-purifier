@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.0.0-beta.6
+
+- **Confirm this model** appears after **Test connection**, to report that your purifier works. It opens a filled-in form on GitHub, and nothing is sent until you post it.
+- **Test connection** now also shows the model of purifiers that use HTTP.
+- The list of models is now in its own file, with badges in the README.
+
 ## 4.0.0-beta.5
 
 - The plugin now waits 30 seconds for an answer instead of 5, because some purifiers answer slowly. If your settings still say 5, change **Timeout (seconds)** to 30.

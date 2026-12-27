@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.5&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.6&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Compatible models](https://img.shields.io/static/v1?label=compatible%20models&message=40&color=blue)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
@@ -23,11 +23,14 @@ a firmware update. This plugin cannot control those.
 
 ### Help add or test a model
 
-1. Add your purifier, restart Homebridge and open the plugin settings.
-2. Choose **Create model report**. It leaves out names, addresses, serial numbers and
-   keys, and nothing is sent.
-3. Read the report, then post it in a [new issue](https://github.com/silvanbal6/philips-air/issues).
-   Say what works and what does not.
+You need a GitHub account. Reports are public, so read them before you post.
+
+- **It works:** open the plugin settings, choose **Test connection** and then **Confirm
+  this model**. A form opens with your model, firmware, connection and plugin version
+  filled in. Nothing is sent until you post it.
+- **It is missing or something does not work:** choose **Create model report** and copy
+  it. It leaves out names, addresses, serial numbers and keys. Then choose **Post on
+  GitHub** and paste it into the form.
 
 ## What you get in Apple Home
 
@@ -74,13 +77,13 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.5.tgz
+   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.6.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.5.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.6.tgz
    ```
 
 4. Restart Homebridge.

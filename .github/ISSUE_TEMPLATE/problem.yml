@@ -1,0 +1,22 @@
+name: Missing model or a problem
+description: Your model is not in the list, or something does not work
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: AC2729/10
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Model report
+      description: In the plugin settings, choose Create model report and copy it here.
+      render: text

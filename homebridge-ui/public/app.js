@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const names = {coap: 'CoAP', http: 'HTTP', plain_coap: 'Plain CoAP'};
-const issues = 'https://github.com/silvanbal6/philips-air/issues';
+const issues = 'https://github.com/silvanbal6/philips-air/issues/new?';
 let config;
 let items = []; // {device, savedIndex, ...parts of its card}
 let changed = false;
@@ -123,6 +123,10 @@ function disclosure(title, content) {
 const pairs = (className, list) => el('dl', {className}, ...list.filter(([, v]) => v != null && v !== '')
   .map(([k, v]) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: v}))));
 
+// Opens a filled-in form. Nothing is sent until someone posts it there.
+const form = (text, answers) => el('a', {href: issues + new URLSearchParams(Object.entries(answers).filter(([, v]) => v)),
+  target: '_blank', rel: 'noopener', className: 'link', textContent: text});
+
 function connection(item) {
   const group = 'protocol-' + nextId++;
   const inputs = Object.entries(names).map(([value, title]) => {
@@ -167,6 +171,10 @@ function tester(item) {
       ['PM2.5', s.pm25 != null ? s.pm25 + ' µg/m³' : null], ['Allergen index', s.index],
       ['Humidity', s.humidity != null ? s.humidity + '%' : null], ['Response', s.ms + ' ms']]));
     if (s.readOnly) result.append(el('p', {textContent: 'Not supported yet. Readings only.'}));
+    else if (s.model) {
+      result.append(el('p', {}, 'Does everything work? ', form('Confirm this model', {template: 'works.yml', title: s.model + ' works',
+        model: s.model, firmware: s.firmware, connection: names[s.protocol], version: s.version})));
+    }
     if (s.protocol !== protocolOf(item.device)) {
       const use = el('button', {type: 'button', className: 'link', textContent: 'Use ' + names[s.protocol]});
       use.onclick = () => {
@@ -187,7 +195,7 @@ function tester(item) {
       copy.textContent = document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C or Cmd+C';
     };
     report.replaceChildren(el('p', {textContent: 'Names, addresses, serial numbers and keys are hidden.'}), text,
-      el('div', {className: 'choices'}, copy, el('a', {href: issues, target: '_blank', rel: 'noopener', className: 'link', textContent: 'Post on GitHub'})));
+      el('div', {className: 'choices'}, copy, form('Post on GitHub', {template: 'problem.yml'})));
     report.hidden = false;
   });
 

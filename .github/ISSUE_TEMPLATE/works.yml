@@ -1,0 +1,38 @@
+name: My purifier works
+description: Confirm that a model works with this plugin
+title: "Model works"
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: AC2729/10
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+  - type: input
+    id: connection
+    attributes:
+      label: Connection
+      placeholder: CoAP, HTTP or Plain CoAP
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+  - type: checkboxes
+    id: tested
+    attributes:
+      label: What did you try, and did the purifier really do it?
+      options:
+        - label: On and off
+        - label: Every fan speed
+        - label: Automatic mode
+        - label: Readings match the purifier or the Philips app
+        - label: Humidifier (if it has one)
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything that does not work?
