@@ -235,8 +235,8 @@ index (IAI), so it can differ from the light on the AC3829.
 - Prefer `coap` over `plain_coap` if your purifier supports it, because
   `plain_coap` is not encrypted. `http` uses Philips' own payload encryption
   without HTTPS.
-- Connection statistics are saved every five minutes, and right away after a command
-  or connection change, so "Last update" can lag behind.
+- Connection statistics are saved every five minutes, and right away after a failed
+  command or connection change, so "Last update" can lag behind.
 - Connection statistics are stored in the Homebridge storage folder under
   `homebridge-philips-air-new`. They contain counters, times and connection state, not
   keys, serial numbers or raw device data.

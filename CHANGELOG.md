@@ -19,6 +19,8 @@ Support for newer purifiers. Tested with simulated purifiers only.
 - The fan speed is always a whole percentage. The highest speed can show just below 100%.
 - Encrypted CoAP now uses the plugin's own code instead of the air-coap package.
 - The child lock appears only if the purifier reports it.
+- If one purifier cannot start, this is logged and the others keep working.
+- Commands no longer save the connection statistics each time, to spare SD cards.
 - A fan speed between two steps now uses the nearest one instead of the next higher one.
 - The fork's own code is now under the MIT license. The original license texts are included.
 
