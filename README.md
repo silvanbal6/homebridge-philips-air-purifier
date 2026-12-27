@@ -166,7 +166,8 @@ Home. Do not change the `id` later.
 ## How it behaves
 
 - **Humidifier:** turning it on also turns on the purifier. Turning it off
-  selects purification only. The target can be 40, 50, 60 or 70%.
+  selects purification only. The target can be 40, 50, 60 or 70%. If you set the slider
+  lower or higher, it moves to 40 or 70%.
 - **Fan speed:** automatic modes can use a speed the slider cannot show. It then
   keeps the last known step, or the lowest step after a restart.
 - **Scenes:** Off wins over everything else that would start the purifier, and Auto

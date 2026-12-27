@@ -117,7 +117,8 @@ async function accessory(t, state, config = {}, write = async () => {}) {
     client: () => ({status: async () => state, write: async values => { writes.push(values); return write(values); }})});
   const air = made.getService(S.AirPurifier);
   const humidifier = made.getService(S.HumidifierDehumidifier);
-  return {writes, get: c => air.getCharacteristic(c).handleGetRequest(),
+  return {writes, humidityRange: humidifier.getCharacteristic(C.RelativeHumidityHumidifierThreshold).props,
+    get: c => air.getCharacteristic(c).handleGetRequest(),
     set: (c, v) => air.getCharacteristic(c).handleSetRequest(v),
     humidity: v => humidifier.getCharacteristic(C.RelativeHumidityHumidifierThreshold).handleSetRequest(v)};
 }
@@ -153,10 +154,11 @@ test('scenes send one consistent set of commands whatever order the controls arr
 
 test('humidity targets use the nearest supported value', async t => {
   const a = await accessory(t, full);
-  for (const value of [40,50,60,70,75,20]) await a.humidity(value).catch(() => {});
-  assert.ok(a.writes.every(w => [40,50,60,70].includes(w.rhset)));
-  assert.deepEqual(a.writes.slice(0,4), [40,50,60,70].map(rhset => ({rhset})));
-  assert.ok(!a.writes.slice(4).some(w => w.rhset === 60));
+  // Apple Home draws the bar outside its track when the range does not start at 0.
+  const {minValue, maxValue} = a.humidityRange;
+  assert.deepEqual([minValue, maxValue], [0, 100]);
+  for (const value of [0,20,40,50,60,70,80,100]) await a.humidity(value);
+  assert.deepEqual(a.writes.map(w => w.rhset), [40,40,40,50,60,70,70,70]);
 });
 
 test('a refused or failed command leaves readings available', async t => {
