@@ -20,12 +20,9 @@ async function stats(root, device) {
   } catch { return null; }
 }
 
-// Try the saved protocol, then the others if asked, until one gives a usable answer.
-async function probe(device, detect, use) {
-  const candidates = new Set([protocolOf(device)]);
-  if (detect) {
-    for (const protocol of ['coap', 'http', 'plain_coap']) candidates.add(protocol);
-  }
+// Try the saved protocol, then the others, until one gives a usable answer.
+async function probe(device, use) {
+  const candidates = new Set([protocolOf(device), 'coap', 'http', 'plain_coap']);
   for (const protocol of candidates) {
     const start = performance.now();
     try {
@@ -33,7 +30,7 @@ async function probe(device, detect, use) {
       return use(await client.status(), protocol, () => Math.round(performance.now() - start));
     } catch { /* Never return raw device payloads or transport exceptions to the UI. */ }
   }
-  return {error: 'No valid Philips response. Check power, address and protocol.'};
+  return {error: 'No answer. Check that the purifier has power and that the IP address is right.'};
 }
 
 const check = (raw, protocol, ms) => {
@@ -48,21 +45,19 @@ class Diagnostics extends HomebridgePluginUiServer {
 
   constructor() {
     super();
-    this.onRequest('/devices', async () => (await this.devices()).map(d =>
-      ({name: d.name, protocol: protocolOf(d)})));
     this.onRequest('/stats', async () => Promise.all((await this.devices()).map(d => stats(this.homebridgeStoragePath, d))));
-    this.onRequest('/check', ({index, detect}) => this.probe(index, detect === true, check));
-    this.onRequest('/report', ({index}) => this.probe(index, true, report));
+    this.onRequest('/check', ({index}) => this.probe(index, check));
+    this.onRequest('/report', ({index}) => this.probe(index, report));
     this.ready();
   }
 
-  async probe(index, detect, use) {
+  async probe(index, use) {
     // Only a saved device index can select a target.
     const device = Number.isInteger(index) && (await this.devices())[index];
-    if (!device) return {error: 'Check the saved device configuration first.'};
+    if (!device) return {error: 'Save this purifier first.'};
     if (this.#checking.has(device.ip) || this.#checking.size >= 4) return {error: 'Check in progress. Try again shortly.'};
     this.#checking.add(device.ip);
-    try { return await probe(device, detect, use); }
+    try { return await probe(device, use); }
     finally { this.#checking.delete(device.ip); }
   }
 

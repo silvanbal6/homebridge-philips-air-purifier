@@ -120,12 +120,12 @@ test('a command before the first reading waits until the model is known', async 
 
 test('fan speeds of a newer model survive a restart', async t => {
   const first = await home(t, numbered('AC2210/10', 3));
-  assert.ok(Math.abs(await first.get(C.RotationSpeed) - 400 / 7) < 0.01);
+  assert.ok(Math.abs(await first.get(C.RotationSpeed) - 56) < 0.01);
   Object.assign(first.accessory, {_associatedPlugin:'homebridge-philips-air-new', _associatedPlatform:'philipsAirNew'});
   const restored = PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(first.accessory))));
   const again = await home(t, numbered('AC2210/10', 3), restored);
   assert.equal(again.accessory, restored);
-  assert.ok(Math.abs(again.air.getCharacteristic(C.RotationSpeed).props.minStep - 100 / 7) < 0.01);
+  assert.ok(Math.abs(again.air.getCharacteristic(C.RotationSpeed).props.minStep - 14) < 0.01);
 });
 
 test('model reports hide everything that can identify a purifier or its owner', () => {

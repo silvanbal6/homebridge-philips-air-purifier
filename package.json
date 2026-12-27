@@ -1,9 +1,10 @@
 {
-  "displayName": "Philips Air New (unofficial fork)",
+  "displayName": "Philips Air New",
   "name": "homebridge-philips-air-new",
   "version": "4.0.0-beta.3",
   "private": true,
   "description": "Unofficial fork of homebridge-philips-air for Philips air purifiers",
+  "author": "silvanbal6",
   "contributors": [
     {
       "name": "Nik_Dev (original plugin)"

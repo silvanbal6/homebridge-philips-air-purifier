@@ -37,7 +37,6 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
     assert.ok(response.payload.success);
     return response.payload.data;
   }
-  assert.deepEqual(await request('/devices'),[{name:'Bedroom',protocol:'plain_coap'}]);
   assert.ok((await request('/check',{index:10})).error);
   const {Metrics} = require('../dist/metrics');
   const metrics = new Metrics(dir,devices[0].ip,assert.fail);

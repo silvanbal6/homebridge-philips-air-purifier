@@ -42,7 +42,8 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const setSteps = (count?: number) => {
     levels = count ? Array.from({length: count}, (_, i) => String(i + 1))
       : d.sleep_speed ? ['s', '1', '2', '3', 't'] : ['1', '2', '3', 't'];
-    step = 100 / levels.length;
+    // Whole percentages, so the highest step can end just below 100%.
+    step = Math.floor(100 / levels.length);
     air.getCharacteristic(C.RotationSpeed).setProps({minStep: step});
   };
   setSteps(a.context.steps);

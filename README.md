@@ -59,7 +59,7 @@ Their humidifier commands are not confirmed yet.
 - **Sensors:** air quality, PM2.5, and humidity if your model measures it
 - **Filters (optional):** pre-filter, HEPA, carbon and wick replacement indicators
 
-The plugin's settings page can also test the connection, detect the protocol, show
+The plugin's settings page can also test the connection, find the protocol, show
 connection statistics and create a model report.
 
 ## Installation
@@ -148,8 +148,8 @@ Use the plugin settings page, or add this to `platforms` in your Homebridge conf
 
 ### Which protocol?
 
-If the original plugin already works, keep its protocol. Otherwise save the
-purifier, reopen the plugin settings and choose **Detect protocol**. It only reads
+If the original plugin already works, keep its protocol. Otherwise add
+the purifier in the plugin settings and choose **Save and test**. It only reads
 from the purifier. Each protocol gets 3.5 seconds, so try again if nothing is found.
 
 ### Changing an IP address

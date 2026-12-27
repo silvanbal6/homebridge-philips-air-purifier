@@ -2,111 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Philips Air diagnostics</title>
-<style>
-body {font: 15px/1.5 system-ui; margin: 0 8px; color-scheme:light dark}
-section {padding: 12px 0; border-top: 1px solid #8886}
-button {border:1px solid #8889; background:transparent; color:inherit; border-radius:6px; padding:6px 12px; margin:6px 6px 4px 0; cursor:pointer}
-button:disabled {opacity:.55}
-section p {font-size:14px; white-space:pre-line; margin:4px 0}
-textarea {display:block; box-sizing:border-box; width:100%; height:180px; margin:6px 0; font:12px/1.4 ui-monospace,monospace; background:transparent; color:inherit; border:1px solid #8889; border-radius:6px; padding:8px}
-[hidden] {display:none !important}
-output {display:block; font-variant-numeric:tabular-nums}
-</style>
+<title>Philips Air</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h3>Connection check</h3>
-<p>Tests use saved settings. Protocol detection checks only the selected purifier and leaves your configuration unchanged.</p>
-<p>Is your model not supported yet, or not marked as tested? Create a model report. It leaves out names, addresses, serial numbers and keys, and nothing is sent. Read it, then post it at github.com/silvanbal6/philips-air/issues.</p>
-<main id="devices"></main>
-<script>
-const devices = document.getElementById('devices');
-homebridge.showSchemaForm();
-homebridge.request('/devices').then(list => {
-  if (!list.length) devices.textContent = 'Save your first purifier below and reopen settings to test it.';
-  const panels = [];
-  list.forEach(({name, protocol}, index) => {
-    const section = document.createElement('section');
-    const title = document.createElement('strong');
-    title.textContent = name + ' · ' + protocol;
-    const panel = document.createElement('p');
-    panels.push(panel);
-    section.append(title, panel);
-    const output = document.createElement('output');
-    output.setAttribute('aria-live', 'polite');
-    for (const detect of [false, true]) {
-      const button = document.createElement('button');
-      button.textContent = detect ? 'Detect protocol' : 'Test connection';
-      button.onclick = async () => {
-        const buttons = section.querySelectorAll('button');
-        buttons.forEach(b => b.disabled = true);
-        output.textContent = 'Checking…';
-        try {
-          const s = await homebridge.request('/check', {index, detect});
-          const details = [s.power ? 'On' : 'Off', s.protocol, s.ms + ' ms', s.model, s.firmware,
-            s.humidity != null && 'Humidity ' + s.humidity + '%', s.target != null && 'Target ' + s.target + '%',
-            s.readOnly && 'Readings only, model not supported yet', s.pm25 != null && 'PM2.5 ' + s.pm25 + ' µg/m³', s.index != null && 'Allergen index ' + s.index];
-          output.textContent = s.error || details.filter(Boolean).join(' · ');
-        } catch { output.textContent = 'Check failed. Reopen settings and try again.'; }
-        finally { buttons.forEach(b => b.disabled = false); }
-      };
-      section.append(button);
-    }
-    const report = document.createElement('div');
-    const text = document.createElement('textarea');
-    const copy = document.createElement('button');
-    report.hidden = true;
-    text.readOnly = true;
-    text.setAttribute('aria-label', 'Model report');
-    copy.textContent = 'Copy report';
-    copy.onclick = () => {
-      text.select();
-      copy.textContent = document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C or Cmd+C';
-    };
-    report.append(text, copy);
-    const create = document.createElement('button');
-    create.textContent = 'Create model report';
-    create.onclick = async () => {
-      const buttons = section.querySelectorAll('button');
-      buttons.forEach(b => b.disabled = true);
-      report.hidden = true;
-      output.textContent = 'Reading the purifier…';
-      try {
-        const s = await homebridge.request('/report', {index});
-        output.textContent = s.error || '';
-        text.value = s.report || '';
-        report.hidden = !s.report;
-        copy.textContent = 'Copy report';
-      } catch { output.textContent = 'Report failed. Reopen settings and try again.'; }
-      finally { buttons.forEach(b => b.disabled = false); }
-    };
-    section.append(create, output, report);
-    devices.append(section);
-  });
-  const local = iso => new Date(iso).toLocaleString();
-  async function refresh() {
-    try {
-      const stats = await homebridge.request('/stats');
-      panels.forEach((panel, i) => {
-        const s = stats[i];
-        if (!s) { panel.textContent = 'Waiting for the plugin to report status.'; return; }
-        const total = s.updates + s.failedReads;
-        const success = total ? (100 * s.updates / total).toFixed(1) + '% successful' : '';
-        panel.textContent = [
-          [s.mode, s.lastUpdate && 'Last update ' + local(s.lastUpdate)].filter(Boolean).join(' · '),
-          [s.updates + ' updates', success, s.reconnects + ' reconnects', s.fallbacks + ' fallbacks'].filter(Boolean).join(' · '),
-          s.lastMs && 'Last response ' + s.lastMs + ' ms · 95th percentile ' + s.p95Ms + ' ms',
-          s.writes + ' successful commands · ' + s.failedWrites + ' failed',
-          s.lastError && s.lastError + ' · ' + local(s.lastErrorAt)
-        ].filter(Boolean).join('\n');
-      });
-    } catch { panels.forEach(panel => panel.textContent = 'Connection statistics unavailable.'); }
-  }
-  if (list.length) {
-    refresh();
-    const timer = setInterval(refresh, 10000);
-    window.addEventListener('pagehide', () => clearInterval(timer), {once:true});
-  }
-}).catch(() => { devices.textContent = 'Could not load saved devices.'; });
-</script>
-</body></html>
+<main id="app" hidden>
+  <div id="list"></div>
+  <button id="add" class="add" type="button">Add purifier</button>
+  <section class="general">
+    <label class="option" for="timeout">
+      <b>Timeout (seconds)</b>
+      <input id="timeout" class="number" type="number" inputmode="numeric" min="1" max="60" placeholder="5">
+    </label>
+  </section>
+</main>
+<p id="problem" class="notice" role="alert" hidden></p>
+<script src="app.js"></script>
+</body>
+</html>

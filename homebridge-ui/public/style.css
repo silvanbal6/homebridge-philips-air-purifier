@@ -1,0 +1,91 @@
+/* Homebridge adds its own styles and a dark-mode class to this page. */
+body {
+  --text: #1d1d1f; --muted: #6b6b70; --line: #e3e3e6; --field: #f5f5f7; --card: #fff;
+  --good: #248a3d; --bad: #c9341c; --idle: #8e8e93; --accent: #673ab7; --link: var(--accent);
+  margin: 0; padding: 4px 2px 8px; border: 0; background: transparent; color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: light;
+}
+body.dark-mode {
+  --text: #f2f2f4; --muted: #a5a5ab; --line: #434347; --field: #313134; --card: #2a2a2c;
+  --good: #4cc26a; --bad: #ff7d68; color-scheme: dark; color: var(--text);
+  --link: color-mix(in srgb, var(--accent) 45%, #fff);
+}
+[hidden] {display: none !important}
+b, strong {font-weight: 600}
+small {display: block; color: var(--muted); font-size: 13px; font-weight: 400}
+button {font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0}
+button:disabled {opacity: .5; cursor: default}
+:focus-visible {outline: 2px solid var(--link); outline-offset: 2px}
+
+.card {border: 1px solid var(--line); border-radius: 14px; background: var(--card); margin-bottom: 12px}
+.head {display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 18px; text-align: left; border-radius: 14px}
+.head .title {flex: 1; min-width: 0}
+.head b {display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.dot {width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none}
+.dot.good {background: var(--good)}
+.dot.bad {background: var(--bad)}
+.chevron {width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -4px 4px 0; transition: transform .15s}
+[aria-expanded=true] > .chevron {transform: rotate(225deg); margin-top: 4px}
+.body {padding: 2px 18px 16px}
+
+.fields {display: grid; grid-template-columns: 1fr 1fr; gap: 14px}
+.field > span {display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px}
+input:not([type=checkbox], [type=radio]) {
+  box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; font: inherit; color: var(--text);
+  background: var(--field); border: 1px solid transparent; border-radius: 9px}
+input:not([type=checkbox], [type=radio]):focus {outline: 0; border-color: var(--link)}
+input[aria-invalid=true] {border-color: var(--bad) !important}
+input.number {width: 84px; text-align: right; flex: none}
+.error {color: var(--bad); font-size: 13px; margin-top: 5px}
+
+.segments {display: flex; background: var(--field); border: 0; border-radius: 10px; padding: 3px; margin: 0; min-width: 0}
+.segments label {flex: 1; position: relative; text-align: center; margin: 0; cursor: pointer}
+.segments input {position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer}
+.segments span {display: block; padding: 6px 4px; border-radius: 8px; color: var(--muted)}
+.segments input:checked + span {background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px #0003}
+body.dark-mode .segments input:checked + span {background: #55555a}
+.segments input:focus-visible + span {outline: 2px solid var(--link)}
+.connection {margin-top: 14px}
+
+.test {display: flex; align-items: center; gap: 14px; margin-top: 14px}
+.primary {background: var(--accent); color: #fff; font-weight: 600; border-radius: 9px; padding: 9px 16px; flex: none}
+.result {margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--field)}
+.values {display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0}
+.values dt {font-size: 13px; font-weight: 400; color: var(--muted)}
+.values dd {margin: 0; font-weight: 600; font-variant-numeric: tabular-nums}
+.result p {margin: 10px 0 0}
+.result p:first-child {margin: 0}
+
+.group {margin-top: 16px; border-top: 1px solid var(--line)}
+.option {display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; margin: 0; cursor: pointer}
+.option > span {min-width: 0}
+.option + .option, .option + .stack {border-top: 1px solid var(--line)}
+.option b, .stack b {font-weight: 500}
+.stack {padding: 12px 0}
+.stack input {margin-top: 8px}
+.switch {appearance: none; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--idle); position: relative; cursor: pointer; transition: background .15s}
+.switch::after {content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s}
+.switch:checked {background: var(--accent)}
+.switch:checked::after {transform: translateX(18px)}
+.more {display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 500}
+.stats {margin: 0; padding-bottom: 8px}
+.stats div {display: flex; justify-content: space-between; gap: 18px; padding: 4px 0}
+.stats dt {font-weight: 400; color: var(--muted)}
+.stats dd {margin: 0; text-align: right; font-variant-numeric: tabular-nums}
+
+.actions {display: flex; justify-content: space-between; gap: 18px; padding-top: 14px; border-top: 1px solid var(--line)}
+.link, a.link {color: var(--link) !important; font-weight: 500; text-decoration: none}
+.danger {color: var(--bad); font-weight: 500}
+textarea {box-sizing: border-box; display: block; width: 100%; height: 190px; margin: 10px 0; padding: 12px; resize: vertical;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: var(--field); border: 0; border-radius: 10px}
+.choices {display: flex; gap: 24px}
+.report {margin-top: 14px}
+.report p {margin: 0; font-size: 13px; color: var(--muted)}
+
+.add {width: 100%; padding: 14px; border: 1px dashed var(--idle); border-radius: 14px; color: var(--link); font-weight: 600}
+.empty {text-align: center; padding: 28px 16px 24px}
+.empty b {display: block; font-size: 17px; margin-bottom: 4px}
+.general {margin-top: 14px; padding: 2px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card)}
+.notice {padding: 14px 16px; border-radius: 12px; background: var(--field); margin: 0}
+@media (max-width: 480px) {.fields {grid-template-columns: 1fr} .test {flex-wrap: wrap}}
+@media (prefers-reduced-motion: reduce) {* {transition: none !important}}
