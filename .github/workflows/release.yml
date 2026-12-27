@@ -1,0 +1,69 @@
+name: Release
+
+# Publishes a release when package.json on main has a version that is not released yet.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$released"; then
+            echo "v$version is already released."
+          else
+            echo "new=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new != ''
+        run: |
+          npm ci --ignore-scripts
+          npm pack
+      - if: steps.version.outputs.new != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.new }}
+        run: |
+          node .github/notes.mjs "$VERSION" > notes.md
+          options=(--title "$VERSION" --notes-file notes.md --target "$GITHUB_SHA")
+          if [[ $VERSION == *-* ]]; then options+=(--prerelease); fi
+          gh release create "v$VERSION" "homebridge-philips-air-new-$VERSION.tgz" "${options[@]}"
