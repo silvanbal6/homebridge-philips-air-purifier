@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.3&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.4&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
@@ -19,20 +19,34 @@ models that are not tested come from other open source projects.
 |---|---|---|
 | AC2729 | 4, plus sleep | Not tested |
 | AC3829 | 4, plus sleep | Not tested |
+| AC0650 | Sleep, 1, turbo | Not tested |
+| AC0651 | Sleep, 1, turbo | Not tested |
 | AC0850 | Sleep, turbo | Not tested |
 | AC0950, AC0951 | Sleep, medium, turbo | Not tested |
+| AC1214 | Night, 1 to 3, turbo | Not tested |
 | AC1715 | Sleep, 1, 2, turbo | Not tested |
 | AC2210, AC2220, AC2221 | Sleep, 1 to 5, turbo | Not tested |
+| AC2889 | Sleep, 1 to 3, turbo | Not tested |
+| AC2936, AC2939, AC2958, AC2959 | Sleep, gentle, turbo | Not tested |
+| AC3033, AC3036, AC3039 | Sleep, 1, 2, turbo | Not tested |
+| AC3055, AC3059 | Sleep, 1, 2, turbo | Not tested |
 | AC3210, AC3220, AC3221 | Sleep, 1 to 5, turbo | Not tested |
+| AC3259 | Sleep, 1 to 3, turbo | Not tested |
 | AC3420, AC3421 | Sleep, medium, turbo | Not tested |
 | AC3737 | Sleep, 1, 2, turbo | Not tested |
+| AC3836 | Sleep, turbo | Not tested |
+| AC3854, AC3858 | Sleep, 1, 2, turbo | Not tested |
 | AC4220, AC4221 | Sleep, 1 to 5 | Not tested |
+| AC4236 | Sleep, 1, 2, turbo | Not tested |
+| AC4550, AC4558 | Sleep, 1, 2, turbo | Not tested |
+| AC5659, AC5660 | Sleep, 1 to 3, turbo | Not tested |
+| AMF765 | Sleep, 1 to 10, turbo | Not tested |
 | Other older models | 4, plus sleep | May work if they use the same commands as the AC2729 |
 | Other newer models | None | Readings only, no controls |
 
-All models from the AC0850 down to the AC4221 use the `coap` protocol. Some purifiers
-only work through the Philips cloud, or stop allowing local control after a firmware
-update. This plugin cannot control those.
+**Find purifiers** and **Test connection** choose the right protocol. Some purifiers only
+work through the Philips cloud, or stop allowing local control after a firmware update.
+This plugin cannot control those. Owners report this for the AC0650.
 
 The AC3420, AC3421 and AC3737 can humidify, but only their humidity reading is shown.
 Their humidifier commands are not confirmed yet.
@@ -90,13 +104,13 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.3.tgz
+   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.4.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.3.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.4.tgz
    ```
 
 4. Restart Homebridge.
@@ -133,11 +147,11 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 | `ip` | required | IPv4 address. Reserve it in your router |
 | `protocol` | `http` | `http`, `coap` (encrypted) or `plain_coap` |
 | `id` | none | Your own fixed label, so the address can change later |
-| `sleep_speed` | `false` | Adds sleep as the lowest fan speed. Use `true` for the AC2729 and AC3829. Newer models always include it |
+| `sleep_speed` | `false` | Adds sleep as the lowest fan speed. Use `true` for the AC2729 and AC3829. Other listed models always include it |
 | `polling` | `60` | Seconds between status reads, 10 to 3600 |
 | `observe` | `true` | Live updates, for `coap` only |
 | `filters` | `false` | Shows filter replacement indicators |
-| `allergic_func` | `false` | Uses allergy mode when you leave automatic mode. Not used by newer models |
+| `allergic_func` | `false` | Uses allergy mode when you leave automatic mode. Only for models that have an allergy mode |
 
 ### Finding purifiers
 
@@ -242,7 +256,9 @@ project is based on.
 - Encrypted CoAP protocol: [aioairctrl](https://pypi.org/project/aioairctrl/) and its port
   [air-coap](https://github.com/hazzik/air-coap), MIT
 - Reference for modes and field names:
-  [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap) and
+  [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap),
+  [ha-philips-airpurifier](https://github.com/ruaan-deysel/ha-philips-airpurifier),
+  [homebridge-philips-airplus](https://github.com/Micheledipaola/homebridge-philips-airplus) and
   [homebridge-philipsair-platform](https://www.npmjs.com/package/@atdr/homebridge-philipsair-platform)
 
 The changes in this fork were made with the help of AI tools.

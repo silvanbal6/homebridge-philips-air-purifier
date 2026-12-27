@@ -6,7 +6,8 @@ const validIndex = (v: unknown): v is number => between(1, 12)(v) && Number.isIn
 const numbers = {
   rh: between(0, 100), wl: between(0, 100), pm25: validPm25, iaql: validIndex,
   rhset: (v: unknown) => humidityTargets.includes(v as number),
-  steps: (v: unknown) => between(0, 10)(v) && Number.isInteger(v),
+  steps: (v: unknown) => between(0, 12)(v) && Number.isInteger(v),
+  manualOnly: (v: unknown) => v === 1,
   fltsts0: Number.isFinite, fltsts1: Number.isFinite, fltsts2: Number.isFinite, wicksts: Number.isFinite,
   flttotal0: Number.isFinite, flttotal1: Number.isFinite, flttotal2: Number.isFinite, wicktotal: Number.isFinite
 };

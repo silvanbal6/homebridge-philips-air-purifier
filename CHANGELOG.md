@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0-beta.4
+
+More older purifiers. Tested with simulated purifiers only.
+
+- The right commands for the AC0650, AC0651, AC1214, AC2889, AC2936, AC2939, AC2958, AC2959, AC3033, AC3036, AC3039, AC3055, AC3059, AC3259, AC3836, AC3854, AC3858, AC4236, AC4550, AC4558, AC5659, AC5660 and AMF765.
+- These models always include sleep as the lowest fan speed. Check scenes and automations that set a fan speed.
+
 ## 4.0.0-beta.3
 
 Support for newer purifiers. Tested with simulated purifiers only.

@@ -35,7 +35,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   air.setPrimaryService(true);
   info.setCharacteristic(C.Manufacturer, 'Philips').setCharacteristic(C.SerialNumber, a.context.serial);
 
-  // Newer models have their own number of fan speeds, always including sleep.
+  // Many models have their own number of fan speeds, always including sleep.
   let levels: string[];
   let step: number;
   const setSteps = (count?: number) => {
@@ -45,11 +45,15 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     step = Math.floor(100 / levels.length);
     air.getCharacteristic(C.RotationSpeed).setProps({minStep: step});
   };
-  setSteps(a.context.steps);
   const interval = pollingMs(d.polling);
   const active = air.getCharacteristic(C.Active);
   const current = air.getCharacteristic(C.CurrentAirPurifierState);
   const target = air.getCharacteristic(C.TargetAirPurifierState);
+  const setControls = () => {
+    setSteps(a.context.steps);
+    target.setProps({validValues: a.context.manualOnly ? [0] : [0, 1]});
+  };
+  setControls();
   // Like the services above, the child lock joins only once it is reported.
   const locks = [air, humidifier].map(service => ({service, field: service.testCharacteristic(C.LockPhysicalControls)
     ? service.getCharacteristic(C.LockPhysicalControls) : new C.LockPhysicalControls()}));
@@ -182,9 +186,10 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
       else poweredSince ??= performance.now();
       available.clear();
       let changed = false;
-      if (s.steps !== a.context.steps) {
+      if (s.steps !== a.context.steps || s.manualOnly !== a.context.manualOnly) {
         a.context.steps = s.steps;
-        setSteps(s.steps);
+        a.context.manualOnly = s.manualOnly;
+        setControls();
         lastSpeed = undefined;
         changed = true;
       }

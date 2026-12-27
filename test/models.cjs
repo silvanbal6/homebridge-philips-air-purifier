@@ -64,6 +64,92 @@ test('every fan speed of each newer model is sent and read back', async t => {
   });
 });
 
+const older = (model, mode, om) => ({modelid:model+'/10',pwr:'1',mode,om,pm25:9,iaql:2});
+
+test('every fan speed of each older model is sent and read back', async t => {
+  const M = (...speeds) => speeds.map(om => ({mode:'M',om}));
+  const two = [{mode:'S',om:'s'},...M('1','2'),{mode:'T',om:'t'}];
+  const gentle = [{mode:'S'},{mode:'GT'},{mode:'T'}];
+  const speeds = ['s','1','2','t'].map(om => ({om}));
+  const AG = {mode:'AG'}, P = {mode:'P'};
+  const cases = [
+    [['AC2889','AC3259','AC5659','AC5660'], M('s','1','2','3','t'), P],
+    [['AC2936','AC2939','AC2958','AC2959'], gentle, AG],
+    [['AC3033','AC3036','AC3039','AC3055','AC3059','AC3854','AC3858','AC4236'], two, AG],
+    [['AC3836'], [two[0],two[3]], {mode:'AG',om:'1'}],
+    [['AC4550','AC4558'], speeds, {mode:'AG',om:'a'}]
+  ];
+  for (const [models, steps, auto] of cases) for (const model of models) await t.test(model, async t => {
+    const state = {...older(model, 'AG', '1'),...auto};
+    const h = await home(t, state);
+    assert.equal(await h.get(C.TargetAirPurifierState), 1);
+    for (const [i, step] of steps.entries()) {
+      assert.deepEqual(await h.set(C.RotationSpeed, Math.round(100 * (i + 1) / steps.length)), [step]);
+      const read = translate({...state,...step});
+      assert.deepEqual([read.om,read.mode], [String(i + 1),'M']);
+    }
+    assert.deepEqual(await h.set(C.TargetAirPurifierState, 1), [auto]);
+    assert.deepEqual(await h.set(C.Active, 0), [{pwr:'0'}]);
+    assert.deepEqual(await h.set(C.Active, 1), [{pwr:'1'}]);
+  });
+});
+
+test('the AC0651, AC0650 and AMF765 use their own fan speeds', async t => {
+  for (const [model, steps] of [['AC0651',[17,1,18]],['AC0650',[17,1,18]],['AMF765',[17,1,2,3,4,5,6,7,8,9,10,18]]]) {
+    const h = await home(t, numbered(model + '/10', 18));
+    for (const [i, D0310C] of steps.entries()) {
+      assert.deepEqual(await h.set(C.RotationSpeed, Math.round(100 * (i + 1) / steps.length)), [{D0310C}]);
+      assert.equal(validateStatus(translate(numbered(model, D0310C))).steps, steps.length);
+    }
+    // The AC0650 has no automatic mode, so Apple Home must not offer it.
+    const {validValues} = h.air.getCharacteristic(C.TargetAirPurifierState).props;
+    assert.deepEqual(validValues, model === 'AC0650' ? [0] : [0, 1]);
+  }
+});
+
+test('other automatic modes read as automatic, and allergy mode as manual', () => {
+  const read = (...state) => { const s = translate(older(...state)); return [s.mode,s.om]; };
+  assert.deepEqual(read('AC4550','F','a'), ['P','other']);
+  assert.deepEqual(read('AC4550','AG','2'), ['M','3']);
+  assert.deepEqual(read('AC5659','B','2'), ['P','other']);
+  assert.deepEqual(read('AC2889','A','2'), ['M','other']);
+});
+
+test('allergy mode is sent only to models that have it', async () => {
+  for (const [model, expected] of [['AC4550',{mode:'A',om:'a'}],['AC2889',{mode:'A'}],['AC3033',{mode:'M',om:'2'}]]) {
+    const writes = [];
+    const client = adapt({status: async () => older(model,'M','2'), write: async v => { writes.push(v); }});
+    await client.write({mode:'A'});
+    assert.deepEqual(writes, [expected]);
+  }
+});
+
+test('an AC1214 is switched on first and passes through allergy mode', async t => {
+  const sent = [];
+  const client = adapt({status: async () => older('AC1214','P','1'), write: async v => { sent.push([v, performance.now()]); }});
+  await client.write({pwr:'1'});
+  await client.write({mode:'M',om:'3'});
+  await client.write({mode:'M',om:'5'});
+  assert.deepEqual(sent.map(([v]) => v), [{pwr:'1'},{mode:'A'},{mode:'M',om:'2'},{mode:'M',om:'t'}]);
+  assert.ok(sent[1][1] - sent[0][1] > 900 && sent[2][1] - sent[1][1] > 900);
+});
+
+test('over HTTP the firmware details name the model', async () => {
+  const writes = [];
+  let asked = 0, fail = true;
+  const {modelid, ...state} = older('AC2889','P','1');
+  const client = adapt({status: async () => state, write: async v => { writes.push(v); },
+    firmware: async () => { asked++; if (fail) throw Error('busy'); return {modelid}; }});
+  assert.equal((await client.status()).steps, undefined);
+  assert.equal((await client.status()).steps, undefined);
+  assert.equal(asked, 1);
+  fail = false;
+  await client.firmware();
+  assert.equal((await client.status()).steps, 5);
+  await client.write({mode:'M',om:'1'});
+  assert.deepEqual(writes, [{mode:'M',om:'s'}]);
+});
+
 test('controls appear only when a newer model reports them', async t => {
   const plain = await home(t, numbered('AC0850/11', 17));
   assert.equal(plain.air.testCharacteristic(C.LockPhysicalControls), false);
