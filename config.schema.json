@@ -75,12 +75,12 @@
             "sleep_speed": {
               "title": "Sleep Speed",
               "type": "boolean",
-              "description": "Include sleep as the lowest fan speed."
+              "description": "Include sleep as the lowest fan speed. Newer models always include it."
             },
             "allergic_func": {
               "title": "Allergic mode function",
               "type": "boolean",
-              "description": "Use allergy mode when switching from automatic to manual control."
+              "description": "Use allergy mode when switching from automatic to manual control. Not used by newer models."
             },
             "polling": {
               "title": "Polling interval in seconds",

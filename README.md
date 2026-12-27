@@ -1,8 +1,8 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.3&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
-[![Node.js](https://img.shields.io/static/v1?label=node&message=26&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/static/v1?label=node&message=24%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
@@ -18,29 +18,54 @@ project.
 
 ## Supported purifiers
 
-| Model | Status |
-|---|---|
-| AC2729 | Main target, not yet tested on a real device |
-| AC3829/10 | Main target, not yet tested on a real device |
-| Other models | May work if they report the original Philips fields (`pwr`, `om`, `mode`) |
+"Tested" means that someone used this plugin with a real purifier. Every other model
+has only been tried with a simulated one.
 
-Newer models that only report numeric field names are not supported. Humidity and
-humidifier controls appear only if the purifier reports them, so models without a
-humidifier do not get controls that cannot work.
+| Model | Fan speeds | Real purifier |
+|---|---|---|
+| AC2729 | 4, plus sleep | Not tested |
+| AC3829 | 4, plus sleep | Not tested |
+| AC0850 | Sleep, turbo | Not tested |
+| AC0950, AC0951 | Sleep, medium, turbo | Not tested |
+| AC1715 | Sleep, 1, 2, turbo | Not tested |
+| AC2210, AC2220, AC2221 | Sleep, 1 to 5, turbo | Not tested |
+| AC3210, AC3220, AC3221 | Sleep, 1 to 5, turbo | Not tested |
+| AC3420, AC3421 | Sleep, medium, turbo | Not tested |
+| AC3737 | Sleep, 1, 2, turbo | Not tested |
+| AC4220, AC4221 | Sleep, 1 to 5 | Not tested |
+| Other older models | 4, plus sleep | May work if they use the same commands as the AC2729 |
+| Other newer models | None | Readings only, no controls |
+
+All models from the AC0850 down to the AC4221 use the `coap` protocol. Some purifiers
+only work through the Philips cloud, or stop allowing local control after a firmware
+update. This plugin cannot control those.
+
+The AC3420, AC3421 and AC3737 can humidify, but only their humidity reading is shown.
+Their humidifier commands are not confirmed yet.
+
+### Help add or test a model
+
+1. Add your purifier, restart Homebridge and open the plugin settings.
+2. Choose **Create model report**. It leaves out names, addresses, serial numbers and
+   keys, and nothing is sent.
+3. Read the report, then post it in a [new issue](https://github.com/silvanbal6/philips-air/issues).
+   Say what works and what does not.
 
 ## What you get in Apple Home
 
-- **Purifier:** power, fan speed, automatic or manual mode, child lock
-- **Humidifier (if your model has one):** on or off, target humidity (40, 50, 60 or 70%), water empty or available
+- **Purifier:** power, fan speed, automatic or manual mode, and child lock if
+  your model reports it
+- **Humidifier (AC2729, AC3829 and similar):** on or off, target humidity (40, 50, 60 or 70%), water empty or available
 - **Sensors:** air quality, PM2.5, and humidity if your model measures it
 - **Filters (optional):** pre-filter, HEPA, carbon and wick replacement indicators
 
-The plugin's settings page can also test the connection, detect the protocol and
-show connection statistics.
+The plugin's settings page can also test the connection, detect the protocol, show
+connection statistics and create a model report.
 
 ## Installation
 
-You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
+You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommended)
+or **Node.js 24**.
 
 1. Back up Homebridge.
 2. Download the `.tgz` file from the [latest release](https://github.com/silvanbal6/philips-air/releases).
@@ -52,13 +77,13 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.2.tgz
+   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.3.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.2.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.3.tgz
    ```
 
 4. Restart Homebridge.
@@ -115,11 +140,11 @@ Use the plugin settings page, or add this to `platforms` in your Homebridge conf
 | `ip` | required | IPv4 address. Reserve it in your router |
 | `protocol` | `http` | `http`, `coap` (encrypted) or `plain_coap` |
 | `id` | none | Your own fixed label, so the address can change later |
-| `sleep_speed` | `false` | Adds sleep as the lowest fan speed. Use `true` for the AC2729 and AC3829 |
+| `sleep_speed` | `false` | Adds sleep as the lowest fan speed. Use `true` for the AC2729 and AC3829. Newer models always include it |
 | `polling` | `60` | Seconds between status reads, 10 to 3600 |
 | `observe` | `true` | Live updates, for `coap` only |
 | `filters` | `false` | Shows filter replacement indicators |
-| `allergic_func` | `false` | Uses allergy mode when you leave automatic mode |
+| `allergic_func` | `false` | Uses allergy mode when you leave automatic mode. Not used by newer models |
 
 ### Which protocol?
 
@@ -140,20 +165,20 @@ Home. Do not change the `id` later.
 - **Slow purifier:** raise `timeout_seconds`. Apple Home may show an error on a slow
   command even though it still completes.
 - **Humidifier controls are missing:** they appear after the first successful status
-  read. Leftover controls on a model without a humidifier disappear after three
-  reads with the power on.
+  read, and only on models that report a humidifier.
 - **No live updates:** without an update within the polling interval, the plugin
   polls for five minutes and then tries live updates again.
 - **`plain_coap` does not answer:** the purifier must already be awake. The wake-up
   sequence from the original plugin is not included.
+- **Controls do nothing and the log says "not supported yet":** the plugin does not know
+  the commands of your model. See [Help add or test a model](#help-add-or-test-a-model).
 - **Nothing loads:** one invalid device, or a duplicate IP or `id`, stops them all.
   Check the Homebridge log.
 
 ## How it behaves
 
-- **Humidifier:** turning it on also turns on the purifier. Turning it off, or
-  setting the target to 0, selects purification only. Other targets use the
-  nearest supported value.
+- **Humidifier:** turning it on also turns on the purifier. Turning it off
+  selects purification only. The target can be 40, 50, 60 or 70%.
 - **Fan speed:** automatic modes can use a speed the slider cannot show. It then
   keeps the last known step, or the lowest step after a restart.
 - **Scenes:** Off wins over everything else that would start the purifier, and Auto
@@ -195,7 +220,7 @@ npm test
 npm pack
 ```
 
-Use Node.js 26. The tests use simulated purifiers and need UDP port 5683 free on
+Use Node.js 24 or 26. The tests use simulated purifiers and need UDP port 5683 free on
 your computer. See [CHANGELOG.md](https://github.com/silvanbal6/philips-air/blob/main/CHANGELOG.md)
 for what changed in each version.
 
@@ -214,6 +239,7 @@ project is based on.
   [py-air-control](https://github.com/rgerganov/py-air-control) by Radoslav Gerganov, MIT
 - Encrypted CoAP: [air-coap](https://github.com/hazzik/air-coap), MIT
 - Reference for modes and field names:
-  [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
+  [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap) and
+  [homebridge-philipsair-platform](https://www.npmjs.com/package/@atdr/homebridge-philipsair-platform)
 
 The changes in this fork were made with the help of AI tools.

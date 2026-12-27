@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.0.0-beta.3
+
+Support for newer purifiers. Tested with simulated purifiers only.
+
+### New
+
+- Controls for the AC0850, AC0950, AC0951, AC1715, AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC3737, AC4220 and AC4221.
+- Other newer models show their readings. Their controls stay off, because the commands are not known.
+- **Create model report** in the plugin settings, to help add or test a model. It leaves out names, addresses, serial numbers and keys.
+- Works with Node.js 24 as well as 26.
+
+### Changed
+
+- The child lock appears only if the purifier reports it.
+- A fan speed between two steps now uses the nearest one instead of the next higher one.
+- The fork's own code is now under the MIT license. The original license texts are included.
+
 ## 4.0.0-beta.2
 
 Fixes from a full code review. Tested with simulated purifiers only.

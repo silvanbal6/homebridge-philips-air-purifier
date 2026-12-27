@@ -1,7 +1,7 @@
 {
   "displayName": "Philips Air New (unofficial fork)",
   "name": "homebridge-philips-air-new",
-  "version": "4.0.0-beta.2",
+  "version": "4.0.0-beta.3",
   "private": true,
   "description": "Unofficial fork of homebridge-philips-air for Philips air purifiers",
   "contributors": [
@@ -30,7 +30,7 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": "^26",
+    "node": "^24 || ^26",
     "homebridge": "^2.6.0"
   },
   "files": [

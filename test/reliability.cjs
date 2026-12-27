@@ -187,7 +187,7 @@ const plainPurifier = {pwr:'1',om:'2',mode:'M',cl:false,iaql:2,pm25:9};
 test('a purifier without a humidifier has no humidity controls and no failing readings', async t => {
   const a = await optionalServices(t, [plainPurifier]);
   assert.deepEqual(a.has(), [false,false]);
-  assert.equal(a.updates(), 0);
+  assert.equal(a.updates(), 1); // Only the child lock was added.
   for (const service of a.accessory.services) for (const c of service.characteristics)
     if (c.UUID !== C.Identify.UUID) await c.handleGetRequest();
 });
@@ -201,8 +201,9 @@ test('humidity controls appear once and survive incomplete readings and a restar
   assert.deepEqual(a.has(), [false,false]);
   await a.next();
   assert.deepEqual(a.has(), [true,true]);
-  assert.equal(a.updates(), 1);
+  assert.equal(a.updates(), 2);
   for (let i = 0; i < 5; i++) await a.next();
+  assert.equal(a.updates(), 2);
   assert.deepEqual(a.has(), [true,true]);
   Object.assign(a.accessory, {_associatedPlugin:'homebridge-philips-air-new', _associatedPlatform:'philipsAirNew'});
   const restored = PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(a.accessory))));

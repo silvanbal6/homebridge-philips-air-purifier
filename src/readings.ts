@@ -6,6 +6,7 @@ const validPm25 = between(0, 1000);
 const validIndex = (v: unknown): v is number => between(1, 12)(v) && Number.isInteger(v);
 const ranges = new Map<string, (v: unknown) => boolean>([
   ['rh', between(0, 100)], ['wl', between(0, 100)], ['pm25', validPm25], ['iaql', validIndex],
+  ['steps', v => between(0, 10)(v) && Number.isInteger(v)],
   ['rhset', v => humidityTargets.includes(v as number)]
 ]);
 
@@ -50,7 +51,7 @@ export function validateStatus(input: unknown): Status {
     if (value) status[key] = value;
   }
   for (const key of ['rh','rhset','pm25','iaql','wl','fltsts0','fltsts1','fltsts2','wicksts',
-    'flttotal0','flttotal1','flttotal2','wicktotal'] as const) {
+    'flttotal0','flttotal1','flttotal2','wicktotal','steps'] as const) {
     const value = raw[key];
     // NaN marks a reading that is present but unusable.
     if (value != null) status[key] = (ranges.get(key) ?? Number.isFinite)(value) ? value as number : NaN;

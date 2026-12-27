@@ -5,6 +5,9 @@ const {pollingMs, protocolOf, validDevices} = require('../dist/configTypes');
 const {platform} = require('../dist/names');
 const {readSnapshot, saveInterval} = require('../dist/metrics');
 const {validateStatus, airReading} = require('../dist/readings');
+const {translate} = require('../dist/models');
+const {modelReport} = require('../dist/report');
+const {version} = require('../package.json');
 
 const usable = value => Number.isFinite(value) ? value : undefined;
 
@@ -17,7 +20,8 @@ async function stats(root, device) {
   } catch { return null; }
 }
 
-async function check(device, detect) {
+// Try the saved protocol, then the others if asked, until one gives a usable answer.
+async function probe(device, detect, use) {
   const candidates = new Set([protocolOf(device)]);
   if (detect) {
     for (const protocol of ['coap', 'http', 'plain_coap']) candidates.add(protocol);
@@ -26,15 +30,18 @@ async function check(device, detect) {
     const start = performance.now();
     try {
       const client = protocols.get(protocol)(device.ip, 3500);
-      const s = validateStatus(await client.status());
-      return {protocol, ms: Math.round(performance.now() - start), model: s.modelid, firmware: s.swversion || s.version,
-        power: Number(s.pwr), humidity: usable(s.rh),
-        target: usable(s.rhset), pm25: airReading(s).pm25,
-        index: usable(s.iaql)};
-    } catch { /* Never return device payloads or transport exceptions to the UI. */ }
+      return use(await client.status(), protocol, () => Math.round(performance.now() - start));
+    } catch { /* Never return raw device payloads or transport exceptions to the UI. */ }
   }
   return {error: 'No valid Philips response. Check power, address and protocol.'};
 }
+
+const check = (raw, protocol, ms) => {
+  const s = validateStatus(translate(raw));
+  return {protocol, ms: ms(), model: s.modelid, firmware: s.swversion || s.version, readOnly: s.steps === 0,
+    power: Number(s.pwr), humidity: usable(s.rh), target: usable(s.rhset), pm25: airReading(s).pm25, index: usable(s.iaql)};
+};
+const report = (raw, protocol) => ({report: modelReport(raw, protocol, version)});
 
 class Diagnostics extends HomebridgePluginUiServer {
   #checking = new Set();
@@ -44,16 +51,19 @@ class Diagnostics extends HomebridgePluginUiServer {
     this.onRequest('/devices', async () => (await this.devices()).map(d =>
       ({name: d.name, protocol: protocolOf(d)})));
     this.onRequest('/stats', async () => Promise.all((await this.devices()).map(d => stats(this.homebridgeStoragePath, d))));
-    this.onRequest('/check', async ({index, detect}) => {
-      // Only a saved device index can select a target.
-      const device = Number.isInteger(index) && (await this.devices())[index];
-      if (!device) return {error: 'Check the saved device configuration first.'};
-      if (this.#checking.has(device.ip) || this.#checking.size >= 4) return {error: 'Check in progress. Try again shortly.'};
-      this.#checking.add(device.ip);
-      try { return await check(device, detect === true); }
-      finally { this.#checking.delete(device.ip); }
-    });
+    this.onRequest('/check', ({index, detect}) => this.probe(index, detect === true, check));
+    this.onRequest('/report', ({index}) => this.probe(index, true, report));
     this.ready();
+  }
+
+  async probe(index, detect, use) {
+    // Only a saved device index can select a target.
+    const device = Number.isInteger(index) && (await this.devices())[index];
+    if (!device) return {error: 'Check the saved device configuration first.'};
+    if (this.#checking.has(device.ip) || this.#checking.size >= 4) return {error: 'Check in progress. Try again shortly.'};
+    this.#checking.add(device.ip);
+    try { return await probe(device, detect, use); }
+    finally { this.#checking.delete(device.ip); }
   }
 
   async devices() {

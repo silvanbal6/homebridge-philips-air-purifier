@@ -1,6 +1,7 @@
 import type {API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig} from 'homebridge';
 import {bindPurifier} from './purifier';
 import {protocols} from './client';
+import {adapt} from './models';
 import {DeviceConfig, protocolOf, validDevices} from './configTypes';
 import {platform, plugin} from './names';
 
@@ -53,7 +54,7 @@ class PhilipsAir implements DynamicPlatformPlugin {
       }
       occupied.add(id);
       this.cached.delete(id);
-      const client = protocols.get(protocolOf(device))!(device.ip, timeout);
+      const client = adapt(protocols.get(protocolOf(device))!(device.ip, timeout));
       const accessory = cached ?? new this.api.platformAccessory(device.name, id, this.api.hap.Categories.AIR_PURIFIER);
       accessory.context.stableId = device.id || accessory.context.stableId;
       accessory.context.ip = device.ip;

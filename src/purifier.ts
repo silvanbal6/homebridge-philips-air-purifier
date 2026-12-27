@@ -36,15 +36,25 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   air.setPrimaryService(true);
   info.setCharacteristic(C.Manufacturer, 'Philips').setCharacteristic(C.SerialNumber, a.context.serial);
 
-  const levels = d.sleep_speed ? ['s', '1', '2', '3', 't'] : ['1', '2', '3', 't'];
-  const step = 100 / levels.length;
+  // Newer models have their own number of fan speeds, always including sleep.
+  let levels: string[];
+  let step: number;
+  const setSteps = (count?: number) => {
+    levels = count ? Array.from({length: count}, (_, i) => String(i + 1))
+      : d.sleep_speed ? ['s', '1', '2', '3', 't'] : ['1', '2', '3', 't'];
+    step = 100 / levels.length;
+    air.getCharacteristic(C.RotationSpeed).setProps({minStep: step});
+  };
+  setSteps(a.context.steps);
   const interval = pollingMs(d.polling);
   const active = air.getCharacteristic(C.Active);
   const current = air.getCharacteristic(C.CurrentAirPurifierState);
   const target = air.getCharacteristic(C.TargetAirPurifierState);
-  const lock = air.getCharacteristic(C.LockPhysicalControls);
-  const humidityLock = humidifier.getCharacteristic(C.LockPhysicalControls);
-  const speed = air.getCharacteristic(C.RotationSpeed).setProps({minStep: step});
+  // Like the services above, the child lock joins only once it is reported.
+  const locks = [air, humidifier].map(service => ({service, field: service.testCharacteristic(C.LockPhysicalControls)
+    ? service.getCharacteristic(C.LockPhysicalControls) : new C.LockPhysicalControls()}));
+  const [lock, humidityLock] = locks.map(l => l.field);
+  const speed = air.getCharacteristic(C.RotationSpeed);
   const rh = humidity.getCharacteristic(C.CurrentRelativeHumidity);
   const rating = quality.getCharacteristic(C.AirQuality);
   const pm25 = quality.getCharacteristic(C.PM2_5Density);
@@ -84,8 +94,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   // An incomplete reading must not remove controls and break scenes. They go only
   // when a different model answers and its next reading does not include them.
   const unconfirmed = new Set<typeof air>();
-  const show = (services: Array<[typeof air, boolean]>) => {
-    let changed = false;
+  const show = (services: Array<[typeof air, boolean]>, changed = false) => {
     for (const [service, reported] of services) {
       const attached = a.services.includes(service);
       if (reported && !attached) {
@@ -118,6 +127,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   };
   let poweredSince: number | undefined;
   let lastSpeed: number | undefined;
+  let readOnly = false;
   const metadata = (s: Status) => {
     const model = label(s.modelid);
     const firmware = label(s.swversion) ?? label(s.version);
@@ -171,11 +181,28 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
       if (!power) poweredSince = undefined;
       else poweredSince ??= performance.now();
       available.clear();
+      let changed = false;
+      if (s.steps !== a.context.steps) {
+        a.context.steps = s.steps;
+        setSteps(s.steps);
+        lastSpeed = undefined;
+        changed = true;
+      }
+      if (s.steps === 0 && !readOnly) {
+        log.warn(d.name + ': ' + (s.modelid ?? 'this model') + ' is not supported yet, so only its readings are shown. '
+          + 'Create a model report in the plugin settings to help add it.');
+      }
+      readOnly = s.steps === 0;
       report(active, power);
       report(current, power ? C.CurrentAirPurifierState.PURIFYING_AIR : C.CurrentAirPurifierState.INACTIVE);
       if (s.cl != null) {
-        report(lock, Number(s.cl));
-        report(humidityLock, Number(s.cl));
+        for (const {service, field} of locks) {
+          if (!service.testCharacteristic(C.LockPhysicalControls)) {
+            service.addCharacteristic(field);
+            changed = true;
+          }
+          report(field, Number(s.cl));
+        }
       }
       if (s.mode) report(target, Number(s.mode === 'P'));
       const om = String(s.om);
@@ -203,7 +230,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
         report(enabled, Number(on));
         report(state, !on ? H.INACTIVE : idle ? H.IDLE : H.HUMIDIFYING);
       }
-      show([[humidity, validHumidity], [humidifier, s.func === 'PH' || s.rhset != null || s.wl != null]]);
+      show([[humidity, validHumidity], [humidifier, s.func === 'PH' || s.rhset != null || s.wl != null]], changed);
       online = true;
     }
   });
@@ -214,6 +241,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     await sameRequest();
     const {intent} = batch!;
     batch = undefined;
+    if (readOnly) throw new api.hap.HapStatusError(api.hap.HAPStatus.READ_ONLY_CHARACTERISTIC);
     try {
       await Promise.all(commands(intent, levels, d.allergic_func ? 'A' : 'M').map(values => session.write(values)));
     } catch {

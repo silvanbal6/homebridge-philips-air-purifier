@@ -22,7 +22,7 @@ export function commands(intent: Intent, levels: string[], manualMode: string): 
     if (humidify) list.push({pwr: '1', func: 'PH'});
     if (auto) list.push({mode: 'P'});
     else if (speed) {
-      const om = levels[Math.ceil(speed * levels.length / 100) - 1];
+      const om = levels[Math.max(1, Math.round(speed * levels.length / 100)) - 1];
       // Both the AC2729 and AC3829 use a separate mode for sleep.
       list.push({mode: om === 's' ? 'S' : 'M', om});
     } else if (auto === false) list.push({mode: manualMode});

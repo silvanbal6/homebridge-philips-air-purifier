@@ -9,12 +9,15 @@ section {padding: 12px 0; border-top: 1px solid #8886}
 button {border:1px solid #8889; background:transparent; color:inherit; border-radius:6px; padding:6px 12px; margin:6px 6px 4px 0; cursor:pointer}
 button:disabled {opacity:.55}
 section p {font-size:14px; white-space:pre-line; margin:4px 0}
+textarea {display:block; box-sizing:border-box; width:100%; height:180px; margin:6px 0; font:12px/1.4 ui-monospace,monospace; background:transparent; color:inherit; border:1px solid #8889; border-radius:6px; padding:8px}
+[hidden] {display:none !important}
 output {display:block; font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
 <h3>Connection check</h3>
 <p>Tests use saved settings. Protocol detection checks only the selected purifier and leaves your configuration unchanged.</p>
+<p>Is your model not supported yet, or not marked as tested? Create a model report. It leaves out names, addresses, serial numbers and keys, and nothing is sent. Read it, then post it at github.com/silvanbal6/philips-air/issues.</p>
 <main id="devices"></main>
 <script>
 const devices = document.getElementById('devices');
@@ -42,14 +45,42 @@ homebridge.request('/devices').then(list => {
           const s = await homebridge.request('/check', {index, detect});
           const details = [s.power ? 'On' : 'Off', s.protocol, s.ms + ' ms', s.model, s.firmware,
             s.humidity != null && 'Humidity ' + s.humidity + '%', s.target != null && 'Target ' + s.target + '%',
-            s.pm25 != null && 'PM2.5 ' + s.pm25 + ' µg/m³', s.index != null && 'Allergen index ' + s.index];
+            s.readOnly && 'Readings only, model not supported yet', s.pm25 != null && 'PM2.5 ' + s.pm25 + ' µg/m³', s.index != null && 'Allergen index ' + s.index];
           output.textContent = s.error || details.filter(Boolean).join(' · ');
         } catch { output.textContent = 'Check failed. Reopen settings and try again.'; }
         finally { buttons.forEach(b => b.disabled = false); }
       };
       section.append(button);
     }
-    section.append(output);
+    const report = document.createElement('div');
+    const text = document.createElement('textarea');
+    const copy = document.createElement('button');
+    report.hidden = true;
+    text.readOnly = true;
+    text.setAttribute('aria-label', 'Model report');
+    copy.textContent = 'Copy report';
+    copy.onclick = () => {
+      text.select();
+      copy.textContent = document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C or Cmd+C';
+    };
+    report.append(text, copy);
+    const create = document.createElement('button');
+    create.textContent = 'Create model report';
+    create.onclick = async () => {
+      const buttons = section.querySelectorAll('button');
+      buttons.forEach(b => b.disabled = true);
+      report.hidden = true;
+      output.textContent = 'Reading the purifier…';
+      try {
+        const s = await homebridge.request('/report', {index});
+        output.textContent = s.error || '';
+        text.value = s.report || '';
+        report.hidden = !s.report;
+        copy.textContent = 'Copy report';
+      } catch { output.textContent = 'Report failed. Reopen settings and try again.'; }
+      finally { buttons.forEach(b => b.disabled = false); }
+    };
+    section.append(create, output, report);
     devices.append(section);
   });
   const local = iso => new Date(iso).toLocaleString();

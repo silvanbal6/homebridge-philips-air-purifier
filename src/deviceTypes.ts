@@ -19,6 +19,7 @@ export type PurifierStatus = {
   flttotal1: number;
   flttotal2: number;
   wicktotal: number;
+  steps: number;
 };
 
 export type Status = Partial<PurifierStatus> & Partial<Record<'fltsts0' | 'fltsts1' | 'fltsts2' | 'wicksts', number>>;
