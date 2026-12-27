@@ -8,13 +8,7 @@
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
 
-> **This plugin is in beta** and has not been tested on a real purifier yet.
-
-This is an independent, largely rewritten version of
-[homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air) by Nik_Dev
-and David Maher. It is not affiliated with them or with Philips. Found a problem?
-[Report it here](https://github.com/silvanbal6/philips-air/issues), not to the original
-project.
+Found a problem? [Report it here](https://github.com/silvanbal6/philips-air/issues).
 
 ## Supported purifiers
 
@@ -109,27 +103,6 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
 New versions are not offered in the Homebridge UI. Install them from the releases page.
 
-### Moving from the original plugin
-
-The fork is a separate plugin, `homebridge-philips-air-new`, with its own settings
-and accessories. You can keep the original installed and move one purifier at a time:
-
-1. Install the fork and restart Homebridge. The original keeps working.
-2. Remove one purifier from the original plugin's settings.
-3. Add it to the fork with the same IP address and protocol, then restart Homebridge.
-4. In Apple Home, put the new accessory in its room and add it to your scenes and
-   automations. The old one disappears by itself.
-5. When everything works, repeat for the next purifier and then uninstall the original.
-
-Do not set up the same purifier in both plugins at once, because they can interrupt
-each other. To go back, move the purifier to the original plugin's settings again.
-
-What is different:
-
-- Humidity and humidifier controls appear by themselves if the purifier has them.
-- There are no temperature, light or sensor log options.
-- Filter indicators need `"filters": true` and appear once the purifier reports them.
-
 ## Configuration
 
 Open the plugin settings and choose **Find purifiers**, or choose **Add by IP address** if
@@ -177,7 +150,7 @@ a guest network. In Docker, Homebridge needs host networking.
 
 ### Which protocol?
 
-**Find purifiers** fills it in. If the original plugin already works, keep its protocol. Otherwise add
+**Find purifiers** fills it in. If you used homebridge-philips-air before, keep its protocol. Otherwise add
 the purifier in the plugin settings and choose **Save and test**. It only reads
 from the purifier. Each protocol gets 3.5 seconds, so try again if nothing is found.
 
@@ -198,7 +171,7 @@ Home. Do not change the `id` later.
 - **No live updates:** without an update within the polling interval, the plugin
   polls for five minutes and then tries live updates again.
 - **`plain_coap` does not answer:** the purifier must already be awake. The wake-up
-  sequence from the original plugin is not included.
+  sequence from homebridge-philips-air is not included.
 - **Controls do nothing and the log says "not supported yet":** the plugin does not know
   the commands of your model. See [Help add or test a model](#help-add-or-test-a-model).
 - **Nothing loads:** one invalid device, or a duplicate IP or `id`, stops them all.
