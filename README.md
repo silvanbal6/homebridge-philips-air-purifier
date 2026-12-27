@@ -1,7 +1,7 @@
 # Philips Air for Homebridge
 
 [![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
-[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.1&color=orange)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
+[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
@@ -86,13 +86,13 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-purifier-4.0.0-beta.1.tgz
+   npm install /path/to/homebridge-philips-air-purifier-4.0.0-beta.2.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-purifier-4.0.0-beta.1.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-purifier-4.0.0-beta.2.tgz
    ```
 
 4. Restart Homebridge.
