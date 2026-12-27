@@ -210,7 +210,7 @@ test('model reports hide everything that can identify a purifier or its owner', 
   }
 });
 
-test('the list of models and the badges match the commands in the plugin', () => {
+test('the list of models and the README match the commands in the plugin', () => {
   const {readFileSync} = require('node:fs');
   const read = file => readFileSync(require.resolve('../' + file), 'utf8');
   const rows = [...read('MODELS.md').matchAll(/^\| ((?:AC|AMF)\d+) \| [^|]+ \| (Yes|No) \|/gm)];
@@ -218,7 +218,5 @@ test('the list of models and the badges match the commands in the plugin', () =>
   // These two use the standard commands, so the plugin has no entry for them.
   const known = new Set(['AC2729', 'AC3829', ...read('dist/models.js').match(/\b(AC\d{4}|AMF\d{3})\b/g)]);
   assert.deepEqual(listed, [...known].sort());
-  const badge = label => Number(read('README.md').match(new RegExp('label=' + label + '%20models&message=(\\d+)'))[1]);
-  assert.equal(badge('compatible'), rows.length);
-  assert.equal(badge('confirmed'), rows.filter(([, , confirmed]) => confirmed === 'Yes').length);
+  assert.equal(Number(read('README.md').match(/commands for (\d+) models/)[1]), rows.length);
 });

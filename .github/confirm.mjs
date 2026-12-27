@@ -1,4 +1,4 @@
-// Marks the model of an issue as confirmed in MODELS.md and updates the badge in README.md.
+// Marks the model of an issue as confirmed in MODELS.md.
 import {appendFileSync, readFileSync, writeFileSync} from 'node:fs';
 
 const {issue} = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -12,8 +12,5 @@ if (!row) {
   process.exit(1);
 }
 const updated = list.replace(row, row.replace('| No |', '| Yes |'));
-const count = updated.match(/^\| (AC|AMF)\d+ \|[^|]+\| Yes \|/gm).length;
-const readme = readFileSync('README.md', 'utf8');
 writeFileSync('MODELS.md', updated);
-writeFileSync('README.md', readme.replace(/(label=confirmed%20models&message=)\d+&color=\w+/, `$1${count}&color=brightgreen`));
 appendFileSync(process.env.GITHUB_OUTPUT, `model=${updated === list ? '' : model}\n`);

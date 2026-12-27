@@ -2,8 +2,8 @@
 
 [![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/philips-air/releases)
 [![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
-[![Compatible models](https://img.shields.io/static/v1?label=compatible%20models&message=40&color=blue)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
-[![Confirmed models](https://img.shields.io/static/v1?label=confirmed%20models&message=0&color=lightgrey)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
+[![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
+[![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
@@ -12,9 +12,9 @@ Found a problem? [Report it here](https://github.com/silvanbal6/philips-air/issu
 
 ## Supported purifiers
 
-See the [full list of models](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md).
-Compatible means that the plugin has the commands for a model. Confirmed means that
-someone used it with a real purifier.
+The plugin has commands for 40 models, including the AC2729 and AC3829. See the
+[full list of models](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md) for
+which ones are confirmed on a real purifier.
 
 Some purifiers only work through the Philips cloud, or stop allowing local control after
 a firmware update. This plugin cannot control those.
