@@ -3,7 +3,7 @@
 [![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=26&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![License](https://img.shields.io/static/v1?label=license&message=BSD-2-Clause&color=blue)](LICENSE)
+[![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
@@ -198,12 +198,12 @@ for what changed in each version.
 
 ## Credits and license
 
-Copyright (c) 2026, silvanbal6\
-Copyright (c) 2020, David Maher | Nik_Dev
+Copyright (c) 2026 silvanbal6. Licensed under the [MIT License](LICENSE).
 
-This project is a modified version of homebridge-philips-air and is licensed under the
-[BSD 2-Clause License](LICENSE). Portions are based on software licensed under the
-MIT License. Both are in the LICENSE file.
+This project is a modified version of homebridge-philips-air. Portions from that project
+are Copyright (c) 2020, David Maher | Nik_Dev and licensed under the BSD 2-Clause License.
+The [LICENSE](LICENSE) file contains the full terms, including those for other code this
+project is based on.
 
 - Original plugin: [homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air).
   To support its author, use the donation links there.
