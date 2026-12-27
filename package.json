@@ -3,7 +3,7 @@
   "name": "homebridge-philips-air-new",
   "version": "4.0.0-beta.1",
   "private": true,
-  "description": "Unofficial fork of homebridge-philips-air for Philips air purifiers",
+  "description": "Control Philips air purifiers from Apple Home with Homebridge",
   "author": "silvanbal6",
   "homepage": "https://github.com/silvanbal6/philips-air#readme",
   "repository": {
