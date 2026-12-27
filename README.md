@@ -3,6 +3,8 @@
 [![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.5&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Compatible models](https://img.shields.io/static/v1?label=compatible%20models&message=40&color=blue)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
+[![Confirmed models](https://img.shields.io/static/v1?label=confirmed%20models&message=0&color=lightgrey)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
@@ -12,32 +14,12 @@ Found a problem? [Report it here](https://github.com/silvanbal6/philips-air/issu
 
 ## Supported purifiers
 
-"Tested" means that someone used this plugin with a real purifier. The commands for
-models that are not tested come from other open source projects.
+See the [full list of models](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md).
+Compatible means that the plugin has the commands for a model. Confirmed means that
+someone used it with a real purifier.
 
-| Model | Fan speeds | Real purifier |
-|---|---|---|
-| AC2729 | 4, plus sleep | Not tested |
-| AC3829 | 4, plus sleep | Not tested |
-| AC0650, AC0651 | Sleep, 1, turbo | Not tested |
-| AC0850, AC3836 | Sleep, turbo | Not tested |
-| AC0950, AC0951, AC3420, AC3421 | Sleep, medium, turbo | Not tested |
-| AC1214 | Night, 1 to 3, turbo | Not tested |
-| AC1715, AC3033, AC3036, AC3039, AC3055, AC3059, AC3737, AC3854, AC3858, AC4236, AC4550, AC4558 | Sleep, 1, 2, turbo | Not tested |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221 | Sleep, 1 to 5, turbo | Not tested |
-| AC2889, AC3259, AC5659, AC5660 | Sleep, 1 to 3, turbo | Not tested |
-| AC2936, AC2939, AC2958, AC2959 | Sleep, gentle, turbo | Not tested |
-| AC4220, AC4221 | Sleep, 1 to 5 | Not tested |
-| AMF765 | Sleep, 1 to 10, turbo | Not tested |
-| Other older models | 4, plus sleep | May work if they use the same commands as the AC2729 |
-| Other newer models | None | Readings only, no controls |
-
-**Find purifiers** and **Test connection** choose the right protocol. Some purifiers only
-work through the Philips cloud, or stop allowing local control after a firmware update.
-This plugin cannot control those. Owners report this for the AC0650.
-
-The AC3420, AC3421 and AC3737 can humidify, but only their humidity reading is shown.
-Their humidifier commands are not confirmed yet.
+Some purifiers only work through the Philips cloud, or stop allowing local control after
+a firmware update. This plugin cannot control those.
 
 ### Help add or test a model
 
