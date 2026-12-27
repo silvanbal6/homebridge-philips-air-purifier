@@ -150,8 +150,8 @@ Home. Do not change the `id` later.
 
 - **No response:** check the IP address and use **Test connection**. A purifier is
   marked offline after three failed status reads in a row.
-- **Slow purifier:** use a `timeout_seconds` of 30 or more. Apple Home may show an error
-  on a slow command even though it still completes.
+- **Slow purifier:** if your settings still say 5 seconds, set **Timeout (seconds)** to
+  30. Apple Home may show an error on a slow command even though it still completes.
 - **Humidifier controls are missing:** they appear after the first successful status
   read, and only on models that report a humidifier.
 - **No live updates:** without an update within the polling interval, the plugin
