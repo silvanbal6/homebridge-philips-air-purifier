@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths: [package.json, .github/workflows/release.yml]
-  # Only tests, never publishes.
+  # Tests package updates, never publishes.
   pull_request:
     paths: [package.json, package-lock.json, .github/workflows/release.yml]
   workflow_dispatch:
@@ -31,6 +31,26 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
       - run: npm test
+
+  # Merges small package updates from Dependabot. The owner merges everything else.
+  merge:
+    needs: test
+    if: >-
+      github.event_name == 'pull_request'
+      && github.actor == 'dependabot[bot]'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && startsWith(github.head_ref, 'dependabot/npm_and_yarn/packages-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          TESTED: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR" --squash --delete-branch --match-head-commit "$TESTED"
 
   publish:
     needs: test
