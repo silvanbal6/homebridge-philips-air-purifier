@@ -125,8 +125,9 @@ export class Session {
         o.metrics?.record('poll', performance.now() - start);
         await this.refreshDetails(signal, deadline);
         if (!signal.aborted) this.schedule(o.interval);
-      } catch {
+      } catch (error) {
         if (signal.aborted) return;
+        o.debug('Status read failed: ' + error);
         o.metrics?.record('failed');
         if (++this.failures === offlineAfter) o.offline();
         this.schedule(Math.min(o.interval, 5000 * 2 ** Math.min(this.failures - 1, 6)));

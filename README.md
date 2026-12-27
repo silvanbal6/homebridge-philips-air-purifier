@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.3&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
-[![Node.js](https://img.shields.io/static/v1?label=node&message=24%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
@@ -83,8 +83,8 @@ These pictures were made with simulated purifiers.
 
 ## Installation
 
-You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommended)
-or **Node.js 24**.
+You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommended),
+24 or 22 (22.20 or newer).
 
 1. Back up Homebridge.
 2. Download the `.tgz` file from the [latest release](https://github.com/silvanbal6/philips-air/releases).
@@ -249,7 +249,7 @@ npm test
 npm pack
 ```
 
-Use Node.js 24 or 26. The tests use simulated purifiers and need UDP port 5683 free on
+Use Node.js 22, 24 or 26. The tests use simulated purifiers and need UDP port 5683 free on
 your computer. See [CHANGELOG.md](https://github.com/silvanbal6/philips-air/blob/main/CHANGELOG.md)
 for what changed in each version.
 

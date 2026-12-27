@@ -43,25 +43,32 @@ class PhilipsAir implements DynamicPlatformPlugin {
     const ids = new Set(devices.map(d => d.id).filter(Boolean));
     const saved = [...this.cached.values()];
     const occupied = new Set(this.cached.keys());
+    // One purifier that cannot start must not stop the others, or Homebridge.
     for (const device of devices) {
-      const cached = (device.id && saved.find(a => a.context.stableId === device.id)) ||
-        saved.find(a => a.context.ip === device.ip && !ids.has(a.context.stableId));
-      // The original plugin uses the plain address. A prefix lets both run on one bridge.
-      let id = cached?.UUID ?? this.api.hap.uuid.generate(plugin + ':' + (device.id || device.ip));
-      // A purifier that moved may still own the UUID generated from this address.
-      for (let n = 1; !cached && occupied.has(id); n++) {
-        id = this.api.hap.uuid.generate(plugin + ':' + device.ip + ':' + n);
+      let accessory: PlatformAccessory | undefined;
+      try {
+        const cached = (device.id && saved.find(a => a.context.stableId === device.id)) ||
+          saved.find(a => a.context.ip === device.ip && !ids.has(a.context.stableId));
+        // The original plugin uses the plain address. A prefix lets both run on one bridge.
+        let id = cached?.UUID ?? this.api.hap.uuid.generate(plugin + ':' + (device.id || device.ip));
+        // A purifier that moved may still own the UUID generated from this address.
+        for (let n = 1; !cached && occupied.has(id); n++) {
+          id = this.api.hap.uuid.generate(plugin + ':' + device.ip + ':' + n);
+        }
+        occupied.add(id);
+        this.cached.delete(id);
+        accessory = cached ?? new this.api.platformAccessory(device.name, id, this.api.hap.Categories.AIR_PURIFIER);
+        accessory.context.stableId = device.id || accessory.context.stableId;
+        accessory.context.ip = device.ip;
+        accessory.context.serial ??= device.ip;
+        const client = adapt(protocols.get(protocolOf(device))!(device.ip));
+        this.stops.push(bindPurifier(this.api, this.log, accessory, device, client, timeout));
+        if (!cached) this.api.registerPlatformAccessories(plugin, platform, [accessory]);
+        else this.api.updatePlatformAccessories([accessory]);
+      } catch (error) {
+        this.log.error(device.name + ': could not start: ' + error);
+        if (accessory) this.disable(accessory);
       }
-      occupied.add(id);
-      this.cached.delete(id);
-      const client = adapt(protocols.get(protocolOf(device))!(device.ip));
-      const accessory = cached ?? new this.api.platformAccessory(device.name, id, this.api.hap.Categories.AIR_PURIFIER);
-      accessory.context.stableId = device.id || accessory.context.stableId;
-      accessory.context.ip = device.ip;
-      accessory.context.serial ??= device.ip;
-      this.stops.push(bindPurifier(this.api, this.log, accessory, device, client, timeout));
-      if (!cached) this.api.registerPlatformAccessories(plugin, platform, [accessory]);
-      else this.api.updatePlatformAccessories([accessory]);
     }
     if (this.cached.size) this.api.unregisterPlatformAccessories(plugin, platform, [...this.cached.values()]);
   }

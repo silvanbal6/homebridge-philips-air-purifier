@@ -10,7 +10,7 @@ Support for newer purifiers. Tested with simulated purifiers only.
 - Controls for the AC0850, AC0950, AC0951, AC1715, AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC3737, AC4220 and AC4221.
 - Other newer models show their readings. Their controls stay off, because the commands are not known.
 - **Create model report** in the plugin settings, to help add or test a model. It leaves out names, addresses, serial numbers and keys.
-- Works with Node.js 24 as well as 26.
+- Works with Node.js 22 and 24 as well as 26.
 
 ### Changed
 

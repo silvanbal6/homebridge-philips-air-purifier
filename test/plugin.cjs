@@ -211,3 +211,21 @@ test('missing or invalid settings never leave controls that pretend to work', as
     await assert.rejects(active.handleGetRequest());
   }
 });
+
+test('a purifier that cannot start is logged and does not stop the others', async t => {
+  const {accessories, errors} = await launch(t, {
+    devices: [{name:'Broken',ip:'192.168.1.7'}, {name:'Working',ip:'192.168.1.8'}],
+    client: ip => {
+      if (ip.endsWith('.7')) throw Error('unexpected');
+      return {status: async () => ({pwr:'1'})};
+    }
+  });
+  assert.deepEqual(errors, ['Broken: could not start: Error: unexpected']);
+  assert.equal(accessories.length, 1);
+  assert.equal(await accessories[0].getService(S.AirPurifier).getCharacteristic(C.Active).handleGetRequest(), 1);
+});
+
+test('without settings the plugin does nothing', async t => {
+  const result = await launch(t, {devices: null, client: assert.fail});
+  for (const list of ['accessories', 'removed', 'updates', 'warnings', 'errors']) assert.deepEqual(result[list], [], list);
+});
