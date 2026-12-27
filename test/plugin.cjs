@@ -168,7 +168,7 @@ test('stable ID keeps the original UUID through an address change and filter opt
       devices: [{ip: filters ? ip : '192.168.1.36', name:'Bedroom', id:'bedroom', filters}]});
     assert.ok(updates.length && updates.every(updated => updated.UUID === original));
     const services = a.services.filter(s=>s.UUID===S.FilterMaintenance.UUID);
-    assert.equal(services.length, filters ? 1 : 0);
+    assert.equal(services.length, filters ? 5 : 0);
     const info = a.getService(S.AccessoryInformation);
     assert.equal(a.getService(S.AirQualitySensor).getCharacteristic(C.AirQuality).value,5);
     assert.equal(a.getService(S.AirQualitySensor).getCharacteristic(C.PM2_5Density).value,200);
@@ -177,8 +177,10 @@ test('stable ID keeps the original UUID through an address change and filter opt
     assert.equal(info.getCharacteristic(C.HardwareRevision).value,'2.0');
     if (filters) {
       // The empty pre-filter wins over the HEPA filter at 50%.
-      assert.equal(services[0].getCharacteristic(C.FilterChangeIndication).value,1);
-      assert.equal(services[0].getCharacteristic(C.FilterLifeLevel).value,0);
+      assert.deepEqual(services.map(s=>s.getCharacteristic(C.FilterChangeIndication).value),[1,0,0,0,1]);
+      assert.equal(services[1].getCharacteristic(C.FilterLifeLevel).value,50);
+      assert.equal(services[4].getCharacteristic(C.FilterLifeLevel).value,0);
+      assert.equal(services[0].testCharacteristic(C.FilterLifeLevel),false);
     }
     stop();
   }

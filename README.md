@@ -37,7 +37,7 @@ You need a GitHub account. Reports are public, so read them before you post.
   your model reports it
 - **Humidifier (AC2729, AC3829 and similar):** on or off, target humidity (40, 50, 60 or 70%), water empty or available
 - **Sensors:** air quality, PM2.5, and humidity if your model measures it
-- **Filters (optional):** warns when the pre-filter, HEPA, carbon or wick filter needs attention
+- **Filters (optional):** pre-filter, HEPA, carbon and wick. Apple Home shows the one that needs attention first
 
 The plugin's settings page can also find purifiers on your network, test the connection,
 show connection statistics and create a model report.
@@ -132,7 +132,7 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 | `sleep_speed` | `false` | Adds sleep as the lowest fan speed. Use `true` for the AC2729 and AC3829. Other listed models always include it |
 | `polling` | `60` | Seconds between status reads, 10 to 3600 |
 | `observe` | `true` | Live updates, for `coap` only |
-| `filters` | `false` | Shows the filter that needs attention first |
+| `filters` | `false` | Shows filter indicators |
 | `allergic_func` | `false` | Uses allergy mode when you leave automatic mode. Only for models that have an allergy mode |
 
 ### Finding purifiers
@@ -182,9 +182,10 @@ Home. Do not change the `id` later.
   keeps the last known step, or the lowest step after a restart.
 - **Scenes:** Off wins over everything else that would start the purifier, and Auto
   wins over a fan speed saved in the same scene.
-- **Filters:** Apple Home shows one filter for each purifier, so the plugin shows the one
-  that needs attention first. The Homebridge log says which one is due. A percentage is
-  shown only when the purifier reports both the remaining and total hours.
+- **Filters:** Apple Home shows one filter for each purifier, so the plugin adds "Filter",
+  the one that needs attention first. The Homebridge log says which one is due. Other
+  HomeKit apps, such as Eve, can show every filter. A percentage is shown only when the
+  purifier reports both the remaining and total hours.
 - **Lost requests:** CoAP requests are sent again after 1, 3, 7 and 15 seconds,
   within `timeout_seconds`.
 

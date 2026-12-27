@@ -21,10 +21,14 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const humidity = a.getService(S.HumiditySensor) ?? new S.HumiditySensor('Humidity', 'Humidity');
   const humidifier = a.getService(S.HumidifierDehumidifier)
     ?? new S.HumidifierDehumidifier('Humidifier', 'Humidifier');
-  // Apple Home shows only one filter for each purifier, so report the one that needs attention first.
+  // Other HomeKit apps show every filter. Apple Home shows only one for each purifier, so an extra
+  // indicator, the only linked one, reports the filter that needs attention first.
+  const filters = !d.filters ? [] : filterFields.map(([hours, total, name]) =>
+    ({hours, total, name, service: a.getServiceById(S.FilterMaintenance, name) ?? new S.FilterMaintenance(name, name)}));
   const filter = d.filters ? a.getServiceById(S.FilterMaintenance, 'Filter') ?? new S.FilterMaintenance('Filter', 'Filter')
     : undefined;
-  const retained = new Set([info, air, humidity, quality, humidifier, filter]);
+  const filterServices = [...filters.map(f => f.service), ...filter ? [filter] : []];
+  const retained = new Set([info, air, humidity, quality, humidifier, ...filterServices]);
   for (const service of [...a.services]) {
     if (!retained.has(service)) {
       air.removeLinkedService(service);
@@ -87,10 +91,10 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   for (const field of [active, current, target, speed, rh, measured, rating, pm25, enabled, state, water, threshold, lock, humidityLock]) {
     gate(field, available);
   }
-  if (filter) {
-    if (a.services.includes(filter)) air.addLinkedService(filter);
-    gate(filter.getCharacteristic(C.FilterChangeIndication), availableFilters);
-    if (filter.testCharacteristic(C.FilterLifeLevel)) gate(filter.getCharacteristic(C.FilterLifeLevel), availableFilters);
+  if (filter && a.services.includes(filter)) air.addLinkedService(filter);
+  for (const service of filterServices) {
+    gate(service.getCharacteristic(C.FilterChangeIndication), availableFilters);
+    if (service.testCharacteristic(C.FilterLifeLevel)) gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters);
   }
   const report = (field: Characteristic, value: number, known = available) => {
     known.add(field);
@@ -117,20 +121,28 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     if (changed) api.updatePlatformAccessories([a]);
   };
   let due: string[] = [];
+  const reportFilter = (service: typeof air, empty: boolean, percent?: number) => {
+    report(service.getCharacteristic(C.FilterChangeIndication), Number(empty), availableFilters);
+    if (percent != null) report(gate(service.getCharacteristic(C.FilterLifeLevel), availableFilters), percent, availableFilters);
+  };
   const reportFilters = (data: Status) => {
     availableFilters.clear();
     // A failed or partial read says nothing about which filters exist.
-    if (!filter || !filterFields.some(([hours]) => data[hours] != null)) return;
-    const known = filterFields.filter(([hours]) => data[hours]! >= 0);
-    const empty = known.filter(([hours]) => data[hours] === 0).map(([, , name]) => name);
+    if (!filter || !filters.some(f => data[f.hours] != null)) return;
+    const known = filters.filter(f => data[f.hours]! >= 0)
+      .map(f => ({...f, empty: data[f.hours] === 0, percent: remainingPercent(data[f.hours], data[f.total])}));
+    for (const f of known) reportFilter(f.service, f.empty, f.percent);
+    show(filters.map(({service}) => [service, known.some(f => f.service === service)]));
+    const empty = known.filter(f => f.empty).map(f => f.name);
     // Apple Home does not say which filter it means, so the log does.
     for (const name of empty) if (!due.includes(name)) log.warn(d.name + ': ' + name + ' needs attention');
     due = empty;
-    if (known.length) report(filter.getCharacteristic(C.FilterChangeIndication), Number(empty.length > 0), availableFilters);
-    const percents = known.map(([hours, total]) => remainingPercent(data[hours], data[total])).filter(p => p != null);
-    const lowest = empty.length ? 0 : percents.length ? Math.min(...percents) : undefined;
-    if (lowest != null) {
-      report(gate(filter.getCharacteristic(C.FilterLifeLevel), availableFilters), lowest, availableFilters);
+    const percents = known.map(f => f.percent).filter(p => p != null);
+    if (known.length) {
+      reportFilter(filter, empty.length > 0, empty.length ? 0 : percents.length ? Math.min(...percents) : undefined);
+      // Apple Home has shown the last filter in the list, so keep this one there.
+      const last = a.services.findLast(service => service.UUID === S.FilterMaintenance.UUID);
+      if (last !== filter && a.services.includes(filter)) a.removeService(filter);
     }
     show([[filter, known.length > 0]]);
   };
@@ -144,7 +156,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     const serial = s.serialNumber ?? s.serial;
     if (model) {
       if (a.context.model && a.context.model !== model) {
-        for (const service of [humidity, humidifier, ...filter ? [filter] : []]) unconfirmed.add(service);
+        for (const service of [humidity, humidifier, ...filterServices]) unconfirmed.add(service);
       }
       a.context.model = model;
       info.updateCharacteristic(C.Model, model);

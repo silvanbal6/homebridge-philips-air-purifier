@@ -7,7 +7,7 @@ const {encrypt} = require('../dist/encryptedCoap');
 const clients = require('../dist/client');
 const {Session} = require('../dist/session');
 const {resend} = require('../dist/resend');
-const {hap, launch, PlatformAccessory, restart} = require('./helpers/homebridge.cjs');
+const {hap, launch, restart} = require('./helpers/homebridge.cjs');
 const {coapPurifier, host} = require('./helpers/purifier.cjs');
 const {Service: S, Characteristic: C} = hap;
 const full = {pwr:'1',om:'2',mode:'M',cl:false,rh:45,rhset:50,func:'PH',wl:100,iaql:2,pm25:9};
@@ -216,26 +216,30 @@ test('controls of a replaced purifier go when the new model does not report them
   assert.deepEqual(a.has(), [false,false]);
 });
 
-test('one indicator shows the filter that needs attention first, and a partial reading keeps it', async t => {
-  const hours = {fltsts0:180,flttotal0:360,fltsts1:480,flttotal1:4800,fltsts2:1200,flttotal2:2400};
-  const cached = new PlatformAccessory('Air', hap.uuid.generate('air'));
-  cached.context.ip = '192.168.1.9';
-  cached.addService(S.AirPurifier, 'Air');
-  // Earlier versions had an indicator for each filter.
-  for (const name of ['Pre-filter','HEPA filter']) cached.addService(S.FilterMaintenance, name, name);
-  const a = await optionalServices(t, [{...plainPurifier,...hours},{...plainPurifier,...hours,fltsts0:0},
-    {...plainPurifier,...hours,fltsts0:0},{...plainPurifier,...hours,fltsts0:360},plainPurifier], cached, {filters:true});
+test('every filter appears, and the one that needs attention first is linked and last', async t => {
+  const hours = {fltsts0:180,flttotal0:360,fltsts1:480,flttotal1:4800};
+  const carbon = {fltsts2:1200,flttotal2:2400};
+  const a = await optionalServices(t, [{...plainPurifier,...hours},{...plainPurifier,...hours,...carbon,fltsts0:0},
+    {...plainPurifier,...hours,...carbon,fltsts0:0},{...plainPurifier,...hours,...carbon,fltsts0:360},plainPurifier],
+  undefined, {filters:true});
+  const air = a.accessory.getService(S.AirPurifier);
   const shown = () => a.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).map(s =>
-    [s.subtype, ...[C.FilterChangeIndication, C.FilterLifeLevel].map(c => s.getCharacteristic(c).value)]);
+    [s.subtype, ...[C.FilterChangeIndication, C.FilterLifeLevel].map(c => s.getCharacteristic(c).value)].join(' '));
   const seen = [shown()];
   for (let i = 0; i < 4; i++) {
     await a.next();
     seen.push(shown());
+    assert.deepEqual(air.linkedServices.map(s => s.subtype), ['Filter']);
   }
-  assert.deepEqual(seen, [[['Filter',0,10]],[['Filter',1,0]],[['Filter',1,0]],[['Filter',0,10]],[['Filter',0,10]]]);
-  const air = a.accessory.getService(S.AirPurifier);
-  assert.deepEqual(air.linkedServices.map(s => s.subtype), ['Filter']);
+  const due = ['Pre-filter 1 0','HEPA filter 0 10','Active carbon filter 0 50','Filter 1 0'];
+  const renewed = ['Pre-filter 0 100','HEPA filter 0 10','Active carbon filter 0 50','Filter 0 10'];
+  assert.deepEqual(seen, [['Pre-filter 0 50','HEPA filter 0 10','Filter 0 10'], due, due, renewed, renewed]);
   assert.deepEqual(a.warnings, ['Air: Pre-filter needs attention']);
+  const restored = restart(a.accessory);
+  t.mock.timers.reset();
+  const b = await optionalServices(t, [{...plainPurifier,...hours,...carbon}], restored, {filters:true});
+  assert.deepEqual(b.accessory.getService(S.AirPurifier).linkedServices.map(s => s.subtype), ['Filter']);
+  assert.equal(b.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).length, 4);
 });
 
 test('plain CoAP reports an unreachable network instead of crashing', async () => {
