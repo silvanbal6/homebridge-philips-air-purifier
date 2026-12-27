@@ -13,14 +13,6 @@
   "bugs": {
     "url": "https://github.com/silvanbal6/philips-air/issues"
   },
-  "contributors": [
-    {
-      "name": "Nik_Dev (original plugin)"
-    },
-    {
-      "name": "David Maher (original plugin)"
-    }
-  ],
   "main": "dist/index.js",
   "keywords": [
     "homebridge-plugin",
