@@ -1,12 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {airReading,remainingPercent,label} = require('../dist/readings');
+const {timeoutMs} = require('../dist/configTypes');
 
 test('filter percentages require valid matching totals', () => {
   assert.equal(remainingPercent(700,1000),70);
   assert.equal(remainingPercent(1,1000),1);
   assert.equal(remainingPercent(0,1000),0);
   for (const pair of [[0,0],[100],[500,20],[-1,100],[2,NaN]]) assert.equal(remainingPercent(...pair),undefined);
+});
+
+test('a purifier gets 30 seconds to answer unless the settings say otherwise', () => {
+  assert.deepEqual([undefined, 5, 90].map(timeoutMs), [30000, 5000, 60000]);
 });
 
 test('invalid accessory metadata is ignored', () => {

@@ -16,7 +16,7 @@
       "timeout_seconds": {
         "title": "Timeout (seconds)",
         "type": "integer",
-        "placeholder": 5,
+        "placeholder": 30,
         "minimum": 1,
         "maximum": 60,
         "description": "How long to wait for a purifier to answer."

@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.0-beta.5
+
+- The plugin now waits 30 seconds for an answer instead of 5, because some purifiers answer slowly. If your settings still say 5, change **Timeout (seconds)** to 30.
+
 ## 4.0.0-beta.4
 
 More older purifiers. Tested with simulated purifiers only.

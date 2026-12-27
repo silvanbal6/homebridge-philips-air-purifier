@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.4&color=orange)](https://github.com/silvanbal6/philips-air/releases)
+[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.5&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
@@ -92,13 +92,13 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 
    ```sh
    cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.4.tgz
+   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.5.tgz
    ```
 
    If you installed Homebridge yourself with `npm install -g`:
 
    ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.4.tgz
+   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.5.tgz
    ```
 
 4. Restart Homebridge.
@@ -114,7 +114,7 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 {
   "platform": "philipsAirNew",
   "name": "Philips Air",
-  "timeout_seconds": 5,
+  "timeout_seconds": 30,
   "devices": [
     {
       "name": "Bedroom Air",
@@ -127,7 +127,7 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 }
 ```
 
-`timeout_seconds` applies to all purifiers. It can be 1 to 60 and defaults to 5.
+`timeout_seconds` applies to all purifiers. It can be 1 to 60 and defaults to 30.
 
 | Device option | Default | Description |
 |---|---|---|
@@ -166,8 +166,8 @@ Home. Do not change the `id` later.
 
 - **No response:** check the IP address and use **Test connection**. A purifier is
   marked offline after three failed status reads in a row.
-- **Slow purifier:** raise `timeout_seconds`. Apple Home may show an error on a slow
-  command even though it still completes.
+- **Slow purifier:** use a `timeout_seconds` of 30 or more. Apple Home may show an error
+  on a slow command even though it still completes.
 - **Humidifier controls are missing:** they appear after the first successful status
   read, and only on models that report a humidifier.
 - **No live updates:** without an update within the polling interval, the plugin

@@ -27,7 +27,7 @@ export const protocolOf = ({protocol}: {protocol?: string}) => !protocol || prot
 
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 export const pollingMs = (seconds?: number) => clamp(Number(seconds) || 60, 10, 3600) * 1000;
-export const timeoutMs = (seconds?: number) => Math.round(clamp(Number(seconds) || 5, 1, 60) * 1000);
+export const timeoutMs = (seconds?: number) => Math.round(clamp(Number(seconds) || 30, 1, 60) * 1000);
 
 // Reject the whole list before mutating the accessory cache.
 export function validDevices(devices: DeviceConfig[]) {
