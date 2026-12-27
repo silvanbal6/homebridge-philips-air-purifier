@@ -9,6 +9,7 @@ Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
 
 Found a problem? [Report it here](https://github.com/silvanbal6/philips-air/issues).
+See [what changed](https://github.com/silvanbal6/philips-air/blob/main/CHANGELOG.md) in each version.
 
 ## Supported purifiers
 
@@ -198,18 +199,6 @@ index (IAI), so it can differ from the light on the AC3829.
 - Connection statistics are stored in the Homebridge storage folder under
   `homebridge-philips-air-new`. They contain counters, times and connection state, not
   keys, serial numbers or raw device data.
-
-## Development
-
-```sh
-npm ci
-npm test
-npm pack
-```
-
-Use Node.js 22, 24 or 26. The tests use simulated purifiers and need UDP port 5683 free on
-your computer. See [CHANGELOG.md](https://github.com/silvanbal6/philips-air/blob/main/CHANGELOG.md)
-for what changed in each version.
 
 ## Credits and license
 
