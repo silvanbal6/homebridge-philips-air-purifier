@@ -71,7 +71,9 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   humidifier.getCharacteristic(C.TargetHumidifierDehumidifierState)
     .updateValue(humidifyOnly).setProps({validValues: [humidifyOnly]});
   if (!humidityTargets.includes(Number(threshold.value))) threshold.updateValue(humidityTargets[0]);
-  threshold.setProps({minValue: humidityTargets[0], maxValue: humidityTargets.at(-1), minStep: 10});
+  // Apple Home draws the bar as value / (max - min), so a range that starts at 40 runs off the screen.
+  // Keep the full range. Targets the purifier does not have go to the nearest one it has.
+  threshold.setProps({minValue: 0, maxValue: 100, minStep: 10});
 
   // Never serve HomeKit defaults or stale readings for absent sensor fields.
   let online = false;
