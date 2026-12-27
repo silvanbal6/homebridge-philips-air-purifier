@@ -1,35 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {EventEmitter} = require('node:events');
-const {setImmediate: settle} = require('node:timers/promises');
-const hap = require('@homebridge/hap-nodejs');
-const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
-const {protocols} = require('../dist/client');
 const {adapt, translate} = require('../dist/models');
 const {validateStatus} = require('../dist/readings');
 const {modelReport} = require('../dist/report');
+const {hap, launch, restart} = require('./helpers/homebridge.cjs');
 const {Service: S, Characteristic: C} = hap;
 
 const numbered = (model, mode, more) => ({D01S05:model,D01S12:'1.0.7',D03102:1,D03120:2,D03221:9,D0310C:mode,...more});
 const worded = (model, mode) => ({'D01-05':model,'D03-02':'ON','D03-12':mode,'D03-32':2,'D03-33':9});
 
 async function home(t, state, cached) {
-  const original = protocols.get('coap');
-  const writes = [], warnings = [];
-  protocols.set('coap', () => ({status: async () => state, write: async values => { writes.push(values); }}));
-  let made = cached, Platform;
-  const api = Object.assign(new EventEmitter(), {hap, platformAccessory: PlatformAccessory,
-    registerPlatform: (_, name, ctor) => { Platform = ctor; },
-    registerPlatformAccessories: (_, name, [a]) => { made = a; }, updatePlatformAccessories() {}});
-  require('../dist')(api);
-  const platform = new Platform({warn: m => warnings.push(m), error() {}},
-    {devices:[{name:'Air',ip:'192.168.1.9',protocol:'coap'}]}, api);
-  if (cached) platform.configureAccessory(cached);
-  api.emit('didFinishLaunching');
-  t.after(() => { api.emit('shutdown'); protocols.set('coap', original); });
-  await settle();
-  const air = made.getService(S.AirPurifier);
-  return {accessory: made, air, writes, warnings, get: c => air.getCharacteristic(c).handleGetRequest(),
+  const writes = [];
+  const {accessories: [accessory], warnings} = await launch(t, {cached,
+    client: () => ({status: async () => state, write: async values => { writes.push(values); }})});
+  const air = accessory.getService(S.AirPurifier);
+  return {accessory, air, writes, warnings, get: c => air.getCharacteristic(c).handleGetRequest(),
     set: async (c, v) => { writes.length = 0; await air.getCharacteristic(c).handleSetRequest(v); return writes.slice(); }};
 }
 
@@ -121,8 +106,7 @@ test('a command before the first reading waits until the model is known', async 
 test('fan speeds of a newer model survive a restart', async t => {
   const first = await home(t, numbered('AC2210/10', 3));
   assert.ok(Math.abs(await first.get(C.RotationSpeed) - 56) < 0.01);
-  Object.assign(first.accessory, {_associatedPlugin:'homebridge-philips-air-new', _associatedPlatform:'philipsAirNew'});
-  const restored = PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(first.accessory))));
+  const restored = restart(first.accessory);
   const again = await home(t, numbered('AC2210/10', 3), restored);
   assert.equal(again.accessory, restored);
   assert.ok(Math.abs(again.air.getCharacteristic(C.RotationSpeed).props.minStep - 14) < 0.01);

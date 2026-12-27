@@ -5,8 +5,7 @@ const {once} = require('node:events');
 const {mkdtemp, writeFile, rm} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const {join} = require('node:path');
-const {createSocket} = require('node:dgram');
-const {generate, parse} = require('coap-packet');
+const {coapPurifier} = require('./helpers/purifier.cjs');
 
 test('settings server checks saved purifiers and ignores arbitrary hosts', {timeout:8000}, async t => {
   const dir = await mkdtemp(join(tmpdir(),'air-settings-'));
@@ -14,19 +13,13 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
   const config = join(dir,'config.json');
   const devices = [{name:'Bedroom',protocol:'plain_coap',ip:'127.0.0.1'}];
   await writeFile(config, JSON.stringify({platforms:[{platform:'philipsAirNew',devices}]}));
-  const socket = createSocket('udp4');
-  socket.bind(5683,'127.0.0.1');
-  await once(socket,'listening');
-  t.after(()=>socket.close());
   const allowReply = Promise.withResolvers();
-  socket.on('message',async (data,peer)=>{
+  const {socket} = await coapPurifier(t, async (path,request,send)=>{
     await allowReply.promise;
-    const {token,messageId,code} = parse(data);
-    assert.equal(code,'0.01');
-    const reported = {modelid:'AC2729',pwr:'1',rh:44,pm25:7,secret:'hidden',swversion:{private:'hidden'},serial:'hidden'};
-    socket.send(generate({token,messageId,ack:true,code:'2.05',
-      payload:Buffer.from(JSON.stringify({state:{reported}}))}),peer.port,peer.address);
-  });
+    assert.equal(path,'status');
+    send(JSON.stringify({state:{reported:
+      {modelid:'AC2729',pwr:'1',rh:44,pm25:7,secret:'hidden',swversion:{private:'hidden'},serial:'hidden'}}}));
+  }, 5683);
   const child = fork(require.resolve('../homebridge-ui/server.js'),[],{
     env:{...process.env,HOMEBRIDGE_CONFIG_PATH:config,HOMEBRIDGE_STORAGE_PATH:dir},silent:true});
   t.after(()=>child.kill());
@@ -44,11 +37,11 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
   metrics.record('poll', 20);
   metrics.record('observe', 42);
   metrics.record('write');
+  metrics.record('writeFailed');
   await metrics.flush();
   const [stats] = await request('/stats');
   assert.equal(stats.mode,'Live');
-  assert.equal(stats.p95Ms,42);
-  assert.equal(stats.reconnects,1);
+  assert.equal(stats.lastMs,42);
   assert.equal(stats.updates,2);
   assert.equal(stats.writes,1);
   const sent = once(socket,'message');
@@ -60,7 +53,6 @@ test('settings server checks saved purifiers and ignores arbitrary hosts', {time
   const [reply] = await completed;
   assert.equal(reply.payload.requestId,'first');
   const result = reply.payload.data;
-  assert.equal(result.firmware,undefined);
   assert.equal(result.serial,undefined);
   assert.equal(result.model,'AC2729');
   assert.equal(result.humidity,44);

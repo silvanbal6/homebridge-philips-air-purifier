@@ -1,4 +1,3 @@
-import {createHistogram} from 'node:perf_hooks';
 import {mkdir, lstat, open, rename, unlink} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {dirname, join} from 'node:path';
@@ -6,7 +5,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {plugin} from './names';
 
 // Routine updates reach the disk this often, to spare SD cards.
-export const saveInterval = 300000;
+const saveInterval = 300000;
 
 export function statsFile(root: string, ip: string) {
   const key = createHash('sha256').update(ip).digest('hex').slice(0, 24);
@@ -43,12 +42,18 @@ export async function readSnapshot(root: string, ip: string) {
   return JSON.parse(data.toString('utf8', 0, bytesRead));
 }
 
-type Event = 'poll' | 'observe' | 'push' | 'write' | 'failed' | 'fallback' | 'writeFailed' | 'stopped';
+// What the settings page shows. A running plugin saves at least this often, plus time to retry.
+export async function currentStats(root: string, ip: string, interval: number) {
+  const s = await readSnapshot(root, ip);
+  const stale = Date.now() - Date.parse(s.timestamp) > interval + saveInterval + 75000;
+  return {...s, mode: stale && s.mode !== 'Stopped' ? 'Stale' : s.mode};
+}
+
+type Event = 'poll' | 'observe' | 'write' | 'failed' | 'writeFailed' | 'stopped';
 
 export class Metrics {
-  private latency = createHistogram();
   private state = {mode: 'Starting', updates: 0, failedReads: 0, failedWrites: 0, writes: 0,
-    reconnects: 0, fallbacks: 0, lastUpdate: '', lastError: '', lastErrorAt: '', lastMs: 0};
+    lastUpdate: '', lastError: '', lastErrorAt: '', lastMs: 0};
   private lastSave = -Infinity;
   private pending = Promise.resolve();
   private warned = false;
@@ -58,28 +63,22 @@ export class Metrics {
   record(event: Event, ms?: number) {
     const s = this.state;
     const before = s.mode;
-    const stamp = new Date().toISOString();
+    const timestamp = new Date().toISOString();
     if (event === 'failed' || event === 'writeFailed') {
       if (event === 'failed') { s.failedReads++; s.mode = 'Offline'; }
       else s.failedWrites++;
-      s.lastErrorAt = stamp;
+      s.lastErrorAt = timestamp;
       s.lastError = event === 'failed' ? 'Status unavailable' : 'Write failed';
     } else if (event === 'write') s.writes++;
-    else if (event === 'fallback') s.fallbacks++;
     else if (event === 'stopped') s.mode = 'Stopped';
     else {
-      if (before === 'Offline') s.reconnects++;
       s.mode = event === 'poll' ? 'Polling' : 'Live';
-      s.lastUpdate = stamp;
+      s.lastUpdate = timestamp;
       s.updates++;
-      if (ms != null) {
-        s.lastMs = Math.max(1, Math.round(ms));
-        this.latency.record(s.lastMs);
-      }
+      if (ms != null) s.lastMs = Math.max(1, Math.round(ms));
     }
-    const data = {...s, p95Ms: this.latency.count ? this.latency.percentile(95) : 0,
-      timestamp: stamp};
-    const routine = before === s.mode && ['poll', 'observe', 'push', 'failed'].includes(event);
+    const data = {...s, timestamp};
+    const routine = before === s.mode && ['poll', 'observe', 'write', 'failed'].includes(event);
     if (!this.root || (routine && performance.now() - this.lastSave < saveInterval)) return;
     this.lastSave = performance.now();
     const path = statsFile(this.root, this.ip);

@@ -11,7 +11,7 @@ body.dark-mode {
   --link: color-mix(in srgb, var(--accent) 45%, #fff);
 }
 [hidden] {display: none !important}
-b, strong {font-weight: 600}
+b {font-weight: 600}
 small {display: block; color: var(--muted); font-size: 13px; font-weight: 400}
 button {font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0}
 button:disabled {opacity: .5; cursor: default}
@@ -58,10 +58,9 @@ body.dark-mode .segments input:checked + span {background: #55555a}
 
 .group {margin-top: 16px; border-top: 1px solid var(--line)}
 .option {display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; margin: 0; cursor: pointer}
-.option > span {min-width: 0}
 .option + .option, .option + .stack {border-top: 1px solid var(--line)}
 .option b, .stack b {font-weight: 500}
-.stack {padding: 12px 0}
+.stack {display: block; padding: 12px 0}
 .stack input {margin-top: 8px}
 .switch {appearance: none; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--idle); position: relative; cursor: pointer; transition: background .15s}
 .switch::after {content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s}
@@ -74,7 +73,7 @@ body.dark-mode .segments input:checked + span {background: #55555a}
 .stats dd {margin: 0; text-align: right; font-variant-numeric: tabular-nums}
 
 .actions {display: flex; justify-content: space-between; gap: 18px; padding-top: 14px; border-top: 1px solid var(--line)}
-.link, a.link {color: var(--link) !important; font-weight: 500; text-decoration: none}
+.link {color: var(--link) !important; font-weight: 500; text-decoration: none}
 .danger {color: var(--bad); font-weight: 500}
 textarea {box-sizing: border-box; display: block; width: 100%; height: 190px; margin: 10px 0; padding: 12px; resize: vertical;
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: var(--field); border: 0; border-radius: 10px}
@@ -83,6 +82,7 @@ textarea {box-sizing: border-box; display: block; width: 100%; height: 190px; ma
 .report p {margin: 0; font-size: 13px; color: var(--muted)}
 
 .add {width: 100%; padding: 14px; border: 1px dashed var(--idle); border-radius: 14px; color: var(--link); font-weight: 600}
+#list:not(:empty) + .empty {display: none}
 .empty {text-align: center; padding: 28px 16px 24px}
 .empty b {display: block; font-size: 17px; margin-bottom: 4px}
 .general {margin-top: 14px; padding: 2px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card)}

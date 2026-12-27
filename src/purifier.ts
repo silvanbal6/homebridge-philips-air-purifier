@@ -1,11 +1,10 @@
 import type {API, Characteristic, Logging, PlatformAccessory} from 'homebridge';
 import type {Client} from './client';
 import {commands, type Intent} from './commands';
-import {DeviceConfig, pollingMs} from './configTypes';
+import {clamp, DeviceConfig, pollingMs} from './configTypes';
 import {setImmediate as sameRequest} from 'node:timers/promises';
-import type {Status} from './deviceTypes';
 import {Metrics} from './metrics';
-import {airReading, humidityTargets, label, remainingPercent} from './readings';
+import {airReading, humidityTargets, remainingPercent, type Status} from './readings';
 import {Session} from './session';
 
 const filterFields = [
@@ -67,8 +66,8 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   const humidifyOnly = C.TargetHumidifierDehumidifierState.HUMIDIFIER;
   humidifier.getCharacteristic(C.TargetHumidifierDehumidifierState)
     .updateValue(humidifyOnly).setProps({validValues: [humidifyOnly]});
-  if (!humidityTargets.includes(Number(threshold.value))) threshold.updateValue(40);
-  threshold.setProps({minValue: 40, maxValue: 70, minStep: 10});
+  if (!humidityTargets.includes(Number(threshold.value))) threshold.updateValue(humidityTargets[0]);
+  threshold.setProps({minValue: humidityTargets[0], maxValue: humidityTargets.at(-1), minStep: 10});
 
   // Never serve HomeKit defaults or stale readings for absent sensor fields.
   let online = false;
@@ -117,7 +116,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
     if (!filters.some(f => data[f.hours] != null)) return;
     show(filters.map(({hours, total, service}) => {
       const left = data[hours];
-      const known = typeof left === 'number' && Number.isFinite(left) && left >= 0;
+      const known = left != null && left >= 0;
       if (known) report(service.getCharacteristic(C.FilterChangeIndication), Number(left === 0), availableFilters);
       const percent = remainingPercent(left, data[total]);
       if (percent != null) {
@@ -130,10 +129,10 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   let lastSpeed: number | undefined;
   let readOnly = false;
   const metadata = (s: Status) => {
-    const model = label(s.modelid);
-    const firmware = label(s.swversion) ?? label(s.version);
-    const hardware = label(s.hwversion);
-    const serial = label(s.serialNumber) ?? label(s.serial);
+    const model = s.modelid;
+    const firmware = s.swversion ?? s.version;
+    const hardware = s.hwversion;
+    const serial = s.serialNumber ?? s.serial;
     if (model) {
       if (a.context.model && a.context.model !== model) {
         for (const service of [humidity, humidifier, ...filterServices]) unconfirmed.add(service);
@@ -260,7 +259,7 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   target.onSet(value => request({auto: Boolean(value)}));
   speed.onSet(value => request({speed: Number(value)}));
   enabled.onSet(value => request({humidify: Boolean(value)}));
-  threshold.onSet(value => request({humidityTarget: Math.min(70, Math.max(40, Math.round(Number(value) / 10) * 10))}));
+  threshold.onSet(value => request({humidityTarget: clamp(Math.round(Number(value) / 10) * 10, humidityTargets[0], humidityTargets.at(-1)!)}));
   for (const [source, other] of [[lock, humidityLock], [humidityLock, lock]]) {
     source.onSet(async value => {
       await request({lock: Boolean(value)});

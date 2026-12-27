@@ -25,9 +25,9 @@ export function deviceAddress(ip: unknown): ip is string {
 // Settings copied from the original plugin can still say http_legacy.
 export const protocolOf = ({protocol}: {protocol?: string}) => !protocol || protocol === 'http_legacy' ? 'http' : protocol;
 
-export function pollingMs(seconds?: number) {
-  return Math.min(3600, Math.max(10, Number(seconds) || 60)) * 1000;
-}
+export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export const pollingMs = (seconds?: number) => clamp(Number(seconds) || 60, 10, 3600) * 1000;
+export const timeoutMs = (seconds?: number) => Math.round(clamp(Number(seconds) || 5, 1, 60) * 1000);
 
 // Reject the whole list before mutating the accessory cache.
 export function validDevices(devices: DeviceConfig[]) {

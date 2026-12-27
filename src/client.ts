@@ -1,26 +1,28 @@
-import {createCipheriv, createDecipheriv, createDiffieHellman, randomBytes, randomInt} from 'node:crypto';
+import {type Cipheriv, type Decipheriv, createCipheriv, createDecipheriv, createDiffieHellman, randomBytes, randomInt} from 'node:crypto';
 import {createSocket} from 'node:dgram';
 import {addAbortListener} from 'node:events';
 import {generate, parse, NamedOption} from 'coap-packet';
-import type {Status} from './deviceTypes';
+import type {Status} from './readings';
 import {EncryptedCoap} from './encryptedCoap';
 import {readResponse} from './httpResponse';
 import {resend} from './resend';
 
 export type Values = Record<string, string | boolean | number>;
 export interface Client {
-  status(signal?: AbortSignal): Promise<Status>;
+  status(signal: AbortSignal): Promise<Status>;
   firmware?(signal: AbortSignal): Promise<Status>;
   filters?(signal: AbortSignal): Promise<Status>;
   observe?(signal: AbortSignal): AsyncIterable<Status>;
-  write(values: Values, signal?: AbortSignal): Promise<void>;
+  write(values: Values, signal: AbortSignal): Promise<void>;
 }
 
 // Philips HTTP protocol parameters from philips-air 0.6.0 (MIT, see LICENSE).
 export const G = 'A4D1CBD5C3FD34126765A442EFB99905F8104DD258AC507FD6406CFF14266D31266FEA1E5C41564B777E690F5504F213160217B4B01B886A5E91547F9E2749F4D7FBD7D3B9A92EE1909D0D2263F80A76A6A24C087A091F531DBF0A0169B6A28AD662A4D18E73AFA32D779D5918D08BC8858F4DCEF97C2A24855E6EEB22B3B2E5';
 export const P = 'B10B8F96A080E01DDE92DE5EAE5D54EC52C99FBCFB06A3C69A6A9DCA52D23B616073E28675A23D189838EF1E2EE652C013ECB4AEA906112324975C3CD49B83BFACCBDD7D90C4BD7098488E9C219A73724EFFD6FAE5644738FAA31A4FF55BCCC0A151AF5F0DC8B4BD45BF37DF365C1A65E68CFDA76D4DA708DF1FB2BC2E4A4371';
 
-export function http(host: string, timeout: number): Client {
+const finish = (cipher: Cipheriv | Decipheriv, data: Buffer) => Buffer.concat([cipher.update(data), cipher.final()]);
+
+export function http(host: string): Client {
   let key: Buffer | undefined;
   async function request(path: string, signal: AbortSignal, body?: string) {
     const response = await fetch('http://' + host + '/di/v1/products/' + path, {
@@ -38,7 +40,7 @@ export function http(host: string, timeout: number): Client {
     const secret = dh.computeSecret(reply.hellman, 'hex').subarray(0, 16);
     const unwrap = createDecipheriv('aes-128-cbc', secret, Buffer.alloc(16));
     unwrap.setAutoPadding(false);
-    key = Buffer.concat([unwrap.update(Buffer.from(reply.key, 'hex')), unwrap.final()]).subarray(0, 16);
+    key = finish(unwrap, Buffer.from(reply.key, 'hex')).subarray(0, 16);
     return key;
   }
 
@@ -48,31 +50,33 @@ export function http(host: string, timeout: number): Client {
     try {
       return await run(await session(signal));
     } catch (error) {
+      // A command interrupts a background read. That says nothing about the key.
+      if (signal.aborted && signal.reason?.name !== 'TimeoutError') throw error;
       key = undefined;
       if (!saved || signal.aborted) throw error;
       return withKey(signal, run);
     }
   }
 
-  const read = (path: string, signal = AbortSignal.timeout(timeout)) => withKey(signal, async secret => {
+  const read = (path: string, signal: AbortSignal) => withKey(signal, async secret => {
     const decipher = createDecipheriv('aes-128-cbc', secret, Buffer.alloc(16));
     const data = Buffer.from(await request(path, signal), 'base64');
-    return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).subarray(2).toString());
+    return JSON.parse(finish(decipher, data).subarray(2).toString());
   });
 
   return {
     status: signal => read('1/air', signal),
     firmware: signal => read('0/firmware', signal),
     filters: signal => read('1/fltsts', signal),
-    write: (values, signal = AbortSignal.timeout(timeout)) => withKey(signal, async secret => {
+    write: (values, signal) => withKey(signal, async secret => {
       const cipher = createCipheriv('aes-128-cbc', secret, Buffer.alloc(16));
-      const body = Buffer.concat([cipher.update('AA' + JSON.stringify(values)), cipher.final()]);
+      const body = finish(cipher, Buffer.from('AA' + JSON.stringify(values)));
       await request('1/air', signal, body.toString('base64'));
     })
   };
 }
 
-export function encrypted(host: string, timeout: number, port = 5683): Client {
+export function encrypted(host: string, port = 5683): Client {
   // Commands set absolute values, so a purifier may safely receive the same one twice.
   const connect = (signal: AbortSignal) =>
     resend(signal, s => EncryptedCoap.open(host, port, s), unused => unused.close());
@@ -95,20 +99,19 @@ export function encrypted(host: string, timeout: number, port = 5683): Client {
         end();
       }
     },
-    async status(signal = AbortSignal.timeout(timeout)) {
+    async status(signal) {
       using connection = await connect(signal);
       return await resend(signal, s => connection.status(s));
     },
-    async write(values, signal = AbortSignal.timeout(timeout)) {
+    async write(values, signal) {
       using connection = await connect(signal);
       await resend(signal, s => connection.write(values, s));
     }
   };
 }
 
-export function plain(host: string, timeout: number, port = 5683): Client {
-  async function exchange(values?: Values, signal = AbortSignal.timeout(timeout)): Promise<Status> {
-    signal.throwIfAborted();
+export function plain(host: string, port = 5683): Client {
+  async function exchange(signal: AbortSignal, values?: Values): Promise<Status> {
     await using socket = createSocket('udp4');
     const token = randomBytes(4);
     const options: NamedOption[] = [];
@@ -117,19 +120,18 @@ export function plain(host: string, timeout: number, port = 5683): Client {
       options.push({name: 'Uri-Path', value: Buffer.from(part)});
     }
     const messageId = randomInt(65536);
-    let timer: NodeJS.Timeout | undefined;
     const packet = generate({
       token, options, code: values ? 'POST' : 'GET', confirmable: true, messageId,
       payload: values ? Buffer.from(JSON.stringify({state: {desired: values}})) : undefined
     });
     const {promise, resolve, reject} = Promise.withResolvers<Status>();
-    using _ = addAbortListener(signal, () => reject(signal.reason));
+    let received = false;
     socket.on('error', reject);
     socket.on('message', data => {
       try {
         const reply = parse(data);
         // An empty acknowledgement means the reply follows, so stop resending.
-        if (reply.ack && reply.messageId === messageId) clearTimeout(timer);
+        if (reply.ack && reply.messageId === messageId) received = true;
         if (!reply.token.equals(token)) return;
         if (reply.confirmable) socket.send(generate({code: '0.00', ack: true, messageId: reply.messageId}));
         if (!reply.code.startsWith('2.')) throw Error('CoAP ' + reply.code);
@@ -138,28 +140,24 @@ export function plain(host: string, timeout: number, port = 5683): Client {
         resolve(values ? {} : body.state.reported);
       } catch (error) { reject(error); }
     });
-    // RFC 7252 confirmable requests repeat the same message ID with doubling waits.
-    const send = (wait: number) => {
-      if (signal.aborted) return;
-      socket.send(packet);
-      if (wait <= 8000) timer = setTimeout(() => send(wait * 2), wait);
-    };
-    try {
-      // Without a network route, connect passes an error to this callback.
-      socket.connect(port, host, ((error?: Error) => error ? reject(error) : send(1000)) as () => void);
-      return await promise;
-    } finally {
-      clearTimeout(timer);
-    }
+    // Without a network route, connect passes an error to this callback.
+    await new Promise<void>((connected, failed) =>
+      socket.connect(port, host, ((error?: Error) => error ? failed(error) : connected()) as () => void));
+    // RFC 7252 confirmable requests repeat the same message ID.
+    return await resend(signal, () => {
+      if (!received) socket.send(packet);
+      return promise;
+    });
   }
   return {
-    status: signal => exchange(undefined, signal),
-    async write(values, signal) { await exchange(values, signal); }
+    status: signal => exchange(signal),
+    async write(values, signal) { await exchange(signal, values); }
   };
 }
 
-export const protocols = new Map<string, (ip: string, timeout: number) => Client>([
-  ['http', http],
+// In the order in which the settings page tries them.
+export const protocols = new Map<string, (ip: string) => Client>([
   ['coap', encrypted],
+  ['http', http],
   ['plain_coap', plain]
 ]);

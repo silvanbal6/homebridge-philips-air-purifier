@@ -1,5 +1,5 @@
 import type {Client, Values} from './client';
-import type {Status} from './deviceTypes';
+import type {Status} from './readings';
 
 // Newer purifiers use codes instead of the original field names (pwr, om, mode).
 // One family sends words (D03-02: "ON"), the other numbers (D03102: 1).

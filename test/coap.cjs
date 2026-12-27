@@ -1,33 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {once} = require('node:events');
-const {createSocket} = require('node:dgram');
 const {setTimeout: delay} = require('node:timers/promises');
-const {parse, generate} = require('coap-packet');
+const {generate} = require('coap-packet');
 const {EncryptedCoap, encrypt, decrypt} = require('../dist/encryptedCoap');
-const host = '127.0.0.1';
+const {coapPurifier, host} = require('./helpers/purifier.cjs');
 const status = values => encrypt('0000B000', JSON.stringify({state: {reported: values}}));
 const observe = number => ({name: 'Observe', value: Buffer.from([number])});
 
-// answer(path, request, send) plays the purifier after the counter exchange.
+// Answers the counter exchange itself.
 async function purifier(t, answer, counter = '0000A1B1') {
-  const socket = createSocket('udp4');
-  socket.bind(0, host);
-  await once(socket, 'listening');
-  const seen = [];
-  socket.on('message', (data, peer) => {
-    const request = parse(data);
-    const path = request.options.filter(o => o.name === 'Uri-Path').at(-1)?.value.toString();
-    seen.push({...request, path});
-    if (!path) return;
-    const send = (payload, options = [], extra = {}) => socket.send(generate({token: request.token,
-      messageId: request.messageId, ack: true, code: '2.05', options, payload: Buffer.from(payload), ...extra}), peer.port, host);
-    if (path === 'sync') send(counter);
-    else answer(path, request, send, data => socket.send(data, peer.port, host));
-  });
+  const {seen, port} = await coapPurifier(t, (path, request, send, raw) =>
+    path === 'sync' ? send(counter) : answer(path, request, send, raw));
   const signal = AbortSignal.timeout(3000);
-  const connection = await EncryptedCoap.open(host, socket.address().port, signal);
-  t.after(() => { connection.close(); socket.close(); });
+  const connection = await EncryptedCoap.open(host, port, signal);
+  t.after(() => connection.close());
   return {connection, seen, signal};
 }
 

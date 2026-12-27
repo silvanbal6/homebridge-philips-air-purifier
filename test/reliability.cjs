@@ -1,76 +1,90 @@
 const test = require('node:test');
+const {describe} = test;
 const assert = require('node:assert/strict');
-const {EventEmitter, once} = require('node:events');
-const {createSocket} = require('node:dgram');
 const {setTimeout: delay, setImmediate: settle} = require('node:timers/promises');
-const {parse, generate} = require('coap-packet');
+const {generate} = require('coap-packet');
 const {encrypt} = require('../dist/encryptedCoap');
-const hap = require('@homebridge/hap-nodejs');
-const {PlatformAccessory} = require('../node_modules/homebridge/dist/platformAccessory.js');
 const clients = require('../dist/client');
 const {Session} = require('../dist/session');
 const {resend} = require('../dist/resend');
+const {hap, launch, restart} = require('./helpers/homebridge.cjs');
+const {coapPurifier, host} = require('./helpers/purifier.cjs');
 const {Service: S, Characteristic: C} = hap;
-const host = '127.0.0.1';
 const full = {pwr:'1',om:'2',mode:'M',cl:false,rh:45,rhset:50,func:'PH',wl:100,iaql:2,pm25:9};
 
 // drop(path, count) decides which requests are lost, wait(path) delays a reply.
 async function device(t, encrypted, {drop = () => false, wait = () => 0}) {
-  const socket = createSocket('udp4');
-  socket.bind(0, host);
-  await once(socket, 'listening');
-  t.after(() => socket.close());
-  const seen = {sync: [], status: [], control: []};
-  socket.on('message', async (message, peer) => {
-    const {token, messageId, options, payload} = parse(message);
-    const path = options.filter(o => o.name === 'Uri-Path').at(-1)?.value.toString();
-    if (!path) return;
-    seen[path].push({messageId, payload: payload.toString()});
-    if (drop(path, seen[path].length)) return;
+  const count = {sync: 0, status: 0, control: 0};
+  const {seen, port} = await coapPurifier(t, async (path, request, send) => {
+    if (drop(path, ++count[path])) return;
     let body = path === 'sync' ? '00000001' : '{"status":"success"}';
     if (path === 'status') {
       body = JSON.stringify({state:{reported:full}});
       if (encrypted) body = encrypt('00000002', body);
     }
     await delay(wait(path));
-    socket.send(generate({token, messageId, ack: true, code: '2.05', payload: Buffer.from(body)}), peer.port, host);
+    send(body);
   });
-  return {seen, port: socket.address().port};
+  return {port, seen: path => seen.filter(s => s.path === path)};
 }
+const soon = () => AbortSignal.timeout(5000);
 
-for (const protocol of ['plain', 'encrypted']) {
-  test(protocol + ' CoAP recovers when the first copy of each request is lost', async t => {
-    const {seen, port} = await device(t, protocol === 'encrypted', {drop: (_, count) => count === 1});
-    const client = clients[protocol](host, 5000, port);
-    assert.equal((await client.status()).pwr, '1');
-    seen.control.length = 0;
-    await client.write({pwr:'0'});
-    assert.equal(seen.control.length, 2);
-    if (protocol === 'plain') assert.equal(seen.control[0].messageId, seen.control[1].messageId);
+// These wait for real resends, so they run side by side.
+describe('lost and slow packets', {concurrency: true}, () => {
+  for (const protocol of ['plain', 'encrypted']) {
+    test(protocol + ' CoAP recovers when the first copy of each request is lost', async t => {
+      const {seen, port} = await device(t, protocol === 'encrypted', {drop: (_, count) => count === 1});
+      const client = clients[protocol](host, port);
+      assert.equal((await client.status(soon())).pwr, '1');
+      await client.write({pwr:'0'}, soon());
+      const copies = seen('control');
+      assert.equal(copies.length, 2);
+      if (protocol === 'plain') assert.equal(copies[0].messageId, copies[1].messageId);
+    });
+
+    test(protocol + ' CoAP accepts a slow answer to the first copy', async t => {
+      const {port} = await device(t, protocol === 'encrypted', {
+        wait: () => 1600, drop: (_, count) => count > 1});
+      assert.equal((await clients[protocol](host, port).status(soon())).pwr, '1');
+    });
+  }
+
+  test('resending stops at the deadline and discards unused results', async () => {
+    let runs = 0;
+    await assert.rejects(resend(AbortSignal.timeout(1300), () => { runs++; return new Promise(() => {}); }), {name:'TimeoutError'});
+    await delay(1200);
+    assert.equal(runs, 2);
+    const discarded = [];
+    let count = 0;
+    const value = await resend(AbortSignal.timeout(4000), async () => {
+      const id = ++count;
+      await delay(id === 1 ? 1200 : 400);
+      return id;
+    }, unused => discarded.push(unused));
+    await delay(400);
+    assert.equal(value, 1);
+    assert.deepEqual(discarded, [2]);
   });
 
-  test(protocol + ' CoAP accepts a slow answer to the first copy', async t => {
-    const {port} = await device(t, protocol === 'encrypted', {
-      wait: () => 1600, drop: (_, count) => count > 1});
-    assert.equal((await clients[protocol](host, 5000, port).status()).pwr, '1');
+  test('live updates start when the first observation request is lost', async t => {
+    // status copy 1 is lost, so only a repeated observation can answer.
+    const {seen, port} = await device(t, true, {drop: (path, count) => path === 'status' && count === 1});
+    const stream = clients.encrypted(host, port).observe(soon());
+    assert.equal((await stream.next()).value.pwr, '1');
+    assert.equal(seen('status').length, 2);
+    await stream.return();
   });
-}
 
-test('resending stops at the deadline and discards unused results', async () => {
-  let runs = 0;
-  await assert.rejects(resend(AbortSignal.timeout(1300), () => { runs++; return new Promise(() => {}); }), {name:'TimeoutError'});
-  await delay(1200);
-  assert.equal(runs, 2);
-  const discarded = [];
-  let count = 0;
-  const value = await resend(AbortSignal.timeout(4000), async () => {
-    const id = ++count;
-    await delay(id === 1 ? 1200 : 400);
-    return id;
-  }, unused => discarded.push(unused));
-  await delay(400);
-  assert.equal(value, 1);
-  assert.deepEqual(discarded, [2]);
+  test('plain CoAP stops resending after an empty acknowledgement', async t => {
+    const {seen, port} = await coapPurifier(t, async (path, {messageId}, send, raw) => {
+      raw(generate({code: '0.00', ack: true, messageId}));
+      await delay(1500);
+      send('{"state":{"reported":{"pwr":"1"}}}', [], {ack: false, confirmable: true, messageId: 9});
+    });
+    assert.equal((await clients.plain(host, port).status(soon())).pwr, '1');
+    await delay(20);
+    assert.deepEqual(seen.map(s => [s.code, s.messageId === 9]), [['0.01', false], ['0.00', true]]);
+  });
 });
 
 test('offline is reported once, on the third failed read in a row', async t => {
@@ -89,27 +103,18 @@ test('offline is reported once, on the third failed read in a row', async t => {
   assert.deepEqual(counts, [0,0,1,1,1]);
 });
 
-test('commands may use a timeout longer than 7.5 seconds', async t => {
-  const session = new Session({write: (_, signal) => delay(8000, undefined, {signal})},
-    {timeout:12000, interval:60000, observe:false, filters:false});
+test('commands may use the full configured timeout', async t => {
+  const timeout = t.mock.method(AbortSignal, 'timeout');
+  const session = new Session({async write() {}}, {timeout:12000, interval:60000, observe:false, filters:false});
   t.after(() => session.stop());
   await session.write({cl:true});
+  assert.deepEqual(timeout.mock.calls.map(c => c.arguments), [[12000]]);
 });
 
 async function accessory(t, state, config = {}, write = async () => {}) {
-  const original = clients.protocols.get('http');
   const writes = [];
-  clients.protocols.set('http', () => ({status: async () => state,
-    write: async values => { writes.push(values); return write(values); }}));
-  let made, Platform;
-  const api = Object.assign(new EventEmitter(), {hap, platformAccessory: PlatformAccessory,
-    registerPlatform: (_, name, ctor) => { Platform = ctor; },
-    registerPlatformAccessories: (_, name, [a]) => { made = a; }, updatePlatformAccessories() {}});
-  require('../dist')(api);
-  new Platform({warn() {}, error() {}}, {devices:[{name:'Air',ip:'192.168.1.9',...config}]}, api);
-  api.emit('didFinishLaunching');
-  t.after(() => { api.emit('shutdown'); clients.protocols.set('http', original); });
-  await settle();
+  const {accessories: [made]} = await launch(t, {devices: [{name:'Air',ip:'192.168.1.9',...config}],
+    client: () => ({status: async () => state, write: async values => { writes.push(values); return write(values); }})});
   const air = made.getService(S.AirPurifier);
   const humidifier = made.getService(S.HumidifierDehumidifier);
   return {writes, get: c => air.getCharacteristic(c).handleGetRequest(),
@@ -163,21 +168,11 @@ test('a refused or failed command leaves readings available', async t => {
 
 async function optionalServices(t, states, cached, config = {}) {
   t.mock.timers.enable({apis:['setTimeout']});
-  const original = clients.protocols.get('http');
-  let reads = 0, made = cached, Platform, updates = 0;
-  clients.protocols.set('http', () => ({status: async () => states[Math.min(reads++, states.length - 1)]}));
-  const api = Object.assign(new EventEmitter(), {hap, platformAccessory: PlatformAccessory,
-    registerPlatform: (_, name, ctor) => { Platform = ctor; },
-    registerPlatformAccessories: (_, name, [a]) => { made = a; },
-    updatePlatformAccessories: () => { updates++; }});
-  require('../dist')(api);
-  const platform = new Platform({warn() {}, error() {}}, {devices:[{name:'Air',ip:'192.168.1.9',...config}]}, api);
-  if (cached) platform.configureAccessory(cached);
-  api.emit('didFinishLaunching');
-  t.after(() => { api.emit('shutdown'); clients.protocols.set('http', original); });
-  await settle();
-  return {accessory: made, updates: () => updates,
-    has: () => [S.HumiditySensor, S.HumidifierDehumidifier].map(type => !!made.getService(type)),
+  let reads = 0;
+  const {accessories: [accessory], updates} = await launch(t, {cached, devices: [{name:'Air',ip:'192.168.1.9',...config}],
+    client: () => ({status: async () => states[Math.min(reads++, states.length - 1)]})});
+  return {accessory, updates: () => updates.length,
+    has: () => [S.HumiditySensor, S.HumidifierDehumidifier].map(type => !!accessory.getService(type)),
     next: async () => { t.mock.timers.tick(60000); await settle(); }};
 }
 const plainPurifier = {pwr:'1',om:'2',mode:'M',cl:false,iaql:2,pm25:9};
@@ -203,8 +198,7 @@ test('humidity controls appear once and survive incomplete readings and a restar
   for (let i = 0; i < 5; i++) await a.next();
   assert.equal(a.updates(), 2);
   assert.deepEqual(a.has(), [true,true]);
-  Object.assign(a.accessory, {_associatedPlugin:'homebridge-philips-air-new', _associatedPlatform:'philipsAirNew'});
-  const restored = PlatformAccessory.deserialize(JSON.parse(JSON.stringify(PlatformAccessory.serialize(a.accessory))));
+  const restored = restart(a.accessory);
   t.mock.timers.reset();
   const b = await optionalServices(t, [plainPurifier], restored);
   for (let i = 0; i < 5; i++) await b.next();
@@ -228,15 +222,6 @@ test('only reported filters appear, and a partial reading keeps them', async t =
   assert.deepEqual(names(), ['Pre-filter','HEPA filter']);
 });
 
-test('live updates start when the first observation request is lost', async t => {
-  // status copy 1 is lost, so only a repeated observation can answer.
-  const {seen, port} = await device(t, true, {drop: (path, count) => path === 'status' && count === 1});
-  const stream = clients.encrypted(host, 5000, port).observe(AbortSignal.timeout(5000));
-  assert.equal((await stream.next()).value.pwr, '1');
-  assert.equal(seen.status.length, 2);
-  await stream.return();
-});
-
 test('plain CoAP reports an unreachable network instead of crashing', async () => {
-  await assert.rejects(clients.plain('255.255.255.255', 500).status());
+  await assert.rejects(clients.plain('255.255.255.255').status(AbortSignal.timeout(500)));
 });

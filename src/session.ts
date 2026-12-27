@@ -1,8 +1,7 @@
-import {validateStatus} from './readings';
+import {readFields, validateStatus, type Status} from './readings';
 import {setTimeout as delay} from 'node:timers/promises';
 import type {Client, Values} from './client';
 import type {Metrics} from './metrics';
-import type {Status} from './deviceTypes';
 
 interface Options {
   metrics?: Metrics;
@@ -52,21 +51,21 @@ export class Session {
     signal.throwIfAborted();
     const status = validateStatus(s);
     o.report(status);
-    if (o.filters && !this.client.filters) o.reportFilters(s);
+    if (o.filters && !this.client.filters) o.reportFilters(status);
     if (this.failures) o.debug('Connection restored');
     this.failures = 0;
   }
 
-  private async observe(signal: AbortSignal, subscribe: NonNullable<Client['observe']>) {
+  private async observe(signal: AbortSignal) {
     const o = this.options;
     const start = performance.now();
     let first = true;
     const stale = new AbortController();
     let watchdog = setTimeout(() => stale.abort(), o.timeout);
     try {
-      for await (const s of subscribe(AbortSignal.any([signal, stale.signal]))) {
+      for await (const s of this.client.observe!(AbortSignal.any([signal, stale.signal]))) {
         this.publish(s, signal);
-        o.metrics?.record(first ? 'observe' : 'push', first ? performance.now() - start : undefined);
+        o.metrics?.record('observe', first ? performance.now() - start : undefined);
         first = false;
         clearTimeout(watchdog);
         watchdog = setTimeout(() => stale.abort(), o.interval);
@@ -82,7 +81,7 @@ export class Session {
     const o = this.options;
     if (o.metadata && this.client.firmware && Date.now() >= this.firmwareDue) {
       try {
-        const metadata = await this.client.firmware(deadline());
+        const metadata = readFields(await this.client.firmware(deadline()));
         signal.throwIfAborted();
         o.metadata(metadata);
         this.firmwareDue = Date.now() + 86400000;
@@ -94,7 +93,7 @@ export class Session {
     }
     if (o.filters && this.client.filters && Date.now() >= this.filtersDue) {
       try {
-        const data = await this.client.filters(deadline());
+        const data = readFields(await this.client.filters(deadline()));
         signal.throwIfAborted();
         o.reportFilters(data);
         this.filtersDue = Date.now() + 3600000;
@@ -116,9 +115,8 @@ export class Session {
       const deadline = () => AbortSignal.any([signal, AbortSignal.timeout(o.timeout)]);
       try {
         if (o.observe && this.client.observe && Date.now() >= this.observeAfter) {
-          await this.observe(signal, this.client.observe.bind(this.client));
+          await this.observe(signal);
           if (signal.aborted) return;
-          o.metrics?.record('fallback');
           this.observeAfter = Date.now() + 300000;
           o.debug('Observation unavailable or stale, polling for five minutes');
         }
@@ -132,8 +130,6 @@ export class Session {
         o.metrics?.record('failed');
         if (++this.failures === offlineAfter) o.offline();
         this.schedule(Math.min(o.interval, 5000 * 2 ** Math.min(this.failures - 1, 6)));
-      } finally {
-        if (this.read === controller) this.read = undefined;
       }
     });
   }
@@ -154,7 +150,6 @@ export class Session {
     this.pending = batch;
     batch.promise = this.queue.then(async () => {
       try {
-        signal.throwIfAborted();
         if (slider) await delay(90, undefined, {signal});
         if (this.pending === batch) this.pending = undefined;
         signal.throwIfAborted();

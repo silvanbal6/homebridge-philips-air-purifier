@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const names = {coap: 'CoAP', http: 'HTTP', plain_coap: 'Plain CoAP'};
 const issues = 'https://github.com/silvanbal6/philips-air/issues';
 let config;
-let items = []; // {device, savedIndex, open, ...parts of its card}
+let items = []; // {device, savedIndex, ...parts of its card}
 let changed = false;
 let nextId = 0;
 
@@ -14,7 +14,7 @@ function el(tag, props = {}, ...children) {
     if (key in node) node[key] = value;
     else node.setAttribute(key, value);
   }
-  node.append(...children.filter(c => c != null));
+  node.append(...children);
   return node;
 }
 
@@ -93,25 +93,30 @@ function toggle(item, key, title, fallback = false) {
   return el('label', {className: 'option'}, el('b', {textContent: title}), input);
 }
 
-// Empty means the default. Anything else is kept within the limits.
-function numberInput(input, target, key, min, max) {
+// Empty means the default. Anything else is kept within the limits of the field.
+function numberInput(input, target, key) {
   input.value = target[key] ?? '';
   input.onchange = () => {
+    const min = Number(input.min);
     if (input.value === '') delete target[key];
-    else input.value = target[key] = Math.min(max, Math.max(min, Math.round(Number(input.value)) || min));
+    else input.value = target[key] = Math.min(input.max, Math.max(min, Math.round(input.value) || min));
     update();
   };
   return input;
 }
 
-function disclosure(title, content) {
-  const button = el('button', {type: 'button', className: 'more', 'aria-expanded': 'false'},
-    title, el('span', {className: 'chevron'}));
-  content.hidden = true;
-  button.onclick = () => {
-    content.hidden = !content.hidden;
-    button.setAttribute('aria-expanded', String(!content.hidden));
+function expands(button, content, open = false) {
+  const show = open => {
+    content.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
   };
+  button.onclick = () => show(content.hidden);
+  show(open);
+}
+
+function disclosure(title, content) {
+  const button = el('button', {type: 'button', className: 'more'}, title, el('span', {className: 'chevron'}));
+  expands(button, content);
   return [button, content];
 }
 
@@ -206,13 +211,10 @@ function addItem(device, savedIndex, open) {
   const dot = el('span', {className: 'dot'});
   const title = el('b');
   const status = el('small');
-  const body = el('div', {className: 'body', hidden: !open, id: 'purifier-' + nextId++});
-  const head = el('button', {type: 'button', className: 'head', 'aria-expanded': String(!!open), 'aria-controls': body.id},
+  const body = el('div', {className: 'body', id: 'purifier-' + nextId++});
+  const head = el('button', {type: 'button', className: 'head', 'aria-controls': body.id},
     dot, el('span', {className: 'title'}, title, status), el('span', {className: 'chevron'}));
-  head.onclick = () => {
-    body.hidden = !body.hidden;
-    head.setAttribute('aria-expanded', String(!body.hidden));
-  };
+  expands(head, body, open);
 
   const name = textField(item, 'name', 'Name', {placeholder: 'Bedroom', maxLength: 64});
   const ip = textField(item, 'ip', 'IP address', {placeholder: '192.168.1.55', inputMode: 'decimal'});
@@ -220,7 +222,7 @@ function addItem(device, savedIndex, open) {
   const test = tester(item);
   const live = toggle(item, 'observe', 'Live updates', true);
   const polling = numberInput(el('input', {type: 'number', className: 'number', inputMode: 'numeric', min: 10, max: 3600, placeholder: '60'}),
-    device, 'polling', 10, 3600);
+    device, 'polling');
   const stats = el('div', {}, el('p', {textContent: 'No statistics yet.'}));
 
   const remove = el('button', {type: 'button', className: 'danger', textContent: 'Remove'});
@@ -232,7 +234,6 @@ function addItem(device, savedIndex, open) {
     }
     items = items.filter(i => i !== item);
     item.card.remove();
-    showEmpty();
     update();
   };
 
@@ -244,7 +245,7 @@ function addItem(device, savedIndex, open) {
     ...disclosure('More options', el('div', {},
       el('label', {className: 'option'}, el('b', {textContent: 'Check every (seconds)'}), polling),
       toggle(item, 'allergic_func', 'Allergy mode instead of manual'),
-      el('label', {className: 'stack', style: 'display:block'}, el('b', {textContent: 'Fixed ID'}),
+      el('label', {className: 'stack'}, el('b', {textContent: 'Fixed ID'}),
         el('small', {textContent: 'Do not change this later.'}), id.input, id.error))),
     ...disclosure('Connection details', stats),
     el('div', {className: 'actions'}, test.reportButton, remove), test.report);
@@ -274,11 +275,6 @@ function addItem(device, savedIndex, open) {
   $('list').append(item.card);
   item.refresh();
   return name.input;
-}
-
-function showEmpty() {
-  $('list').querySelector('.empty')?.remove();
-  if (!items.length) $('list').append(el('div', {className: 'empty'}, el('b', {textContent: 'No purifiers yet'})));
 }
 
 async function refreshStats() {
@@ -315,12 +311,10 @@ async function start() {
   saved.forEach((device, index) => {
     if (device && typeof device === 'object') addItem(repair(device), index, saved.length === 1);
   });
-  showEmpty();
-  numberInput($('timeout'), config, 'timeout_seconds', 1, 60);
+  numberInput($('timeout'), config, 'timeout_seconds');
   $('add').onclick = () => {
     const id = 'purifier-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), n => n.toString(16).padStart(2, '0')).join('');
     const input = addItem({protocol: 'coap', id}, undefined, true);
-    showEmpty();
     update();
     input.focus();
   };
@@ -331,8 +325,7 @@ async function start() {
   $('app').hidden = false;
   if (JSON.stringify(saved) !== JSON.stringify(items.map(i => i.device))) update();
   await refreshStats();
-  const timer = setInterval(refreshStats, 10000);
-  window.addEventListener('pagehide', () => clearInterval(timer), {once: true});
+  setInterval(() => document.hidden || refreshStats(), 10000);
 }
 start().catch(() => {
   $('problem').textContent = 'The settings could not be loaded. Close this window and try again.';

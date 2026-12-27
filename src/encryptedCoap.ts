@@ -2,7 +2,8 @@ import {createCipheriv, createDecipheriv, createHash, randomBytes, randomInt} fr
 import {createSocket} from 'node:dgram';
 import {EventEmitter, on} from 'node:events';
 import {generate, parse, NamedOption, Packet, ParsedPacket} from 'coap-packet';
-import type {Status} from './deviceTypes';
+import type {Values} from './client';
+import type {Status} from './readings';
 import {resend} from './resend';
 
 // Encrypted CoAP as spoken by aioairctrl and air-coap (MIT, see LICENSE).
@@ -105,7 +106,7 @@ export class EncryptedCoap {
   }
 
   // The purifier refuses a command when its counter differs, for example after a restart.
-  async write(values: Record<string, string | boolean | number>, signal: AbortSignal) {
+  async write(values: Values, signal: AbortSignal) {
     // Same spacing as the Philips app and Python clients.
     const fields = Object.entries({CommandType: 'app', DeviceId: '', EnduserId: '', ...values})
       .map(([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value)).join(', ');

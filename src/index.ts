@@ -2,7 +2,7 @@ import type {API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformCon
 import {bindPurifier} from './purifier';
 import {protocols} from './client';
 import {adapt} from './models';
-import {DeviceConfig, protocolOf, validDevices} from './configTypes';
+import {DeviceConfig, protocolOf, timeoutMs, validDevices} from './configTypes';
 import {platform, plugin} from './names';
 
 class PhilipsAir implements DynamicPlatformPlugin {
@@ -34,7 +34,7 @@ class PhilipsAir implements DynamicPlatformPlugin {
 
   private launch() {
     const devices = (this.config.devices ?? []) as DeviceConfig[];
-    const timeout = Math.round(Math.min(60, Math.max(1, Number(this.config.timeout_seconds) || 5)) * 1000);
+    const timeout = timeoutMs(this.config.timeout_seconds);
     if (!Array.isArray(devices) || !validDevices(devices)) {
       this.log.error('Invalid purifier settings or duplicate IP or stable ID. Check plugin settings.');
       for (const accessory of this.cached.values()) this.disable(accessory);
@@ -54,7 +54,7 @@ class PhilipsAir implements DynamicPlatformPlugin {
       }
       occupied.add(id);
       this.cached.delete(id);
-      const client = adapt(protocols.get(protocolOf(device))!(device.ip, timeout));
+      const client = adapt(protocols.get(protocolOf(device))!(device.ip));
       const accessory = cached ?? new this.api.platformAccessory(device.name, id, this.api.hap.Categories.AIR_PURIFIER);
       accessory.context.stableId = device.id || accessory.context.stableId;
       accessory.context.ip = device.ip;
