@@ -9,7 +9,12 @@
 <main id="app" hidden>
   <div id="list"></div>
   <div class="empty"><b>No purifiers yet</b></div>
-  <button id="add" class="add" type="button">Add purifier</button>
+  <section id="found" class="found" aria-live="polite" hidden></section>
+  <div class="adding">
+    <button id="find" class="add" type="button">Find purifiers</button>
+    <button id="add" class="add" type="button">Add by IP address</button>
+  </div>
+  <small class="note">Find purifiers checks every address on your home network.</small>
   <section class="general">
     <label class="option" for="timeout">
       <b>Timeout (seconds)</b>

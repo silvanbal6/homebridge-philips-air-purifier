@@ -81,8 +81,13 @@ textarea {box-sizing: border-box; display: block; width: 100%; height: 190px; ma
 .report {margin-top: 14px}
 .report p {margin: 0; font-size: 13px; color: var(--muted)}
 
-.add {width: 100%; padding: 14px; border: 1px dashed var(--idle); border-radius: 14px; color: var(--link); font-weight: 600}
-#list:not(:empty) + .empty {display: none}
+.adding {display: flex; gap: 12px}
+.found {margin-bottom: 12px; padding: 2px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card)}
+.found p {margin: 12px 0; color: var(--muted)}
+.found .option {cursor: default}
+.note {margin-top: 8px; text-align: center}
+.add {flex: 1; padding: 14px; border: 1px dashed var(--idle); border-radius: 14px; color: var(--link); font-weight: 600}
+#list:not(:empty) + .empty, .empty:has(+ .found:not([hidden])) {display: none}
 .empty {text-align: center; padding: 28px 16px 24px}
 .empty b {display: block; font-size: 17px; margin-bottom: 4px}
 .general {margin-top: 14px; padding: 2px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card)}

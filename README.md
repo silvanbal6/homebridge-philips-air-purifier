@@ -59,8 +59,8 @@ Their humidifier commands are not confirmed yet.
 - **Sensors:** air quality, PM2.5, and humidity if your model measures it
 - **Filters (optional):** pre-filter, HEPA, carbon and wick replacement indicators
 
-The plugin's settings page can also test the connection, find the protocol, show
-connection statistics and create a model report.
+The plugin's settings page can also find purifiers on your network, test the connection,
+show connection statistics and create a model report.
 
 ## Screenshots
 
@@ -70,6 +70,10 @@ The settings page, in light and dark mode:
   <img src="docs/settings-light.png" width="49%" alt="Settings page in light mode">
   <img src="docs/settings-dark.png" width="49%" alt="Settings page in dark mode">
 </p>
+
+**Find purifiers** looks for purifiers on your network:
+
+<img src="docs/find.png" width="60%" alt="Two purifiers found on the network, each with an Add button">
 
 The purifiers in Homebridge:
 
@@ -128,7 +132,8 @@ What is different:
 
 ## Configuration
 
-Use the plugin settings page, or add this to `platforms` in your Homebridge config:
+Open the plugin settings and choose **Find purifiers**, or choose **Add by IP address** if
+yours is not found. You can also add this to `platforms` in your Homebridge config:
 
 ```json
 {
@@ -161,9 +166,18 @@ Use the plugin settings page, or add this to `platforms` in your Homebridge conf
 | `filters` | `false` | Shows filter replacement indicators |
 | `allergic_func` | `false` | Uses allergy mode when you leave automatic mode. Not used by newer models |
 
+### Finding purifiers
+
+**Find purifiers** asks every address on your home network whether it is a purifier, up
+to 254 for each network. It takes about 15 seconds, only reads, and only runs when you
+choose it. Some routers or security software may report it as a network scan.
+
+It cannot find purifiers that are not on Wi-Fi yet or are on a separate network, such as
+a guest network. In Docker, Homebridge needs host networking.
+
 ### Which protocol?
 
-If the original plugin already works, keep its protocol. Otherwise add
+**Find purifiers** fills it in. If the original plugin already works, keep its protocol. Otherwise add
 the purifier in the plugin settings and choose **Save and test**. It only reads
 from the purifier. Each protocol gets 3.5 seconds, so try again if nothing is found.
 

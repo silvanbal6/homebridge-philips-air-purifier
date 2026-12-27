@@ -2,6 +2,7 @@ const {HomebridgePluginUiServer} = require('@homebridge/plugin-ui-utils');
 const {readFile} = require('node:fs/promises');
 const {protocols} = require('../dist/client');
 const {pollingMs, protocolOf, validDevices} = require('../dist/configTypes');
+const {findPurifiers} = require('../dist/find');
 const {platform} = require('../dist/names');
 const {currentStats} = require('../dist/metrics');
 const {validateStatus, airReading} = require('../dist/readings');
@@ -33,6 +34,7 @@ const report = (raw, protocol) => ({report: modelReport(raw, protocol, version)}
 
 class Diagnostics extends HomebridgePluginUiServer {
   #checking = new Set();
+  #finding;
 
   constructor() {
     super();
@@ -41,7 +43,14 @@ class Diagnostics extends HomebridgePluginUiServer {
       currentStats(this.homebridgeStoragePath, d.ip, pollingMs(d.polling)).catch(() => null))));
     this.onRequest('/check', ({index}) => this.probe(index, check));
     this.onRequest('/report', ({index}) => this.probe(index, report));
+    // The page cannot choose what is searched. A second request joins the search that is running.
+    this.onRequest('/find', () => this.#finding ??= this.find().finally(() => { this.#finding = undefined; }));
     this.ready();
+  }
+
+  async find() {
+    const saved = await this.devices().catch(() => []);
+    return findPurifiers(saved.map(d => d.ip));
   }
 
   async probe(index, use) {

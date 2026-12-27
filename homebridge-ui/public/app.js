@@ -277,6 +277,42 @@ function addItem(device, savedIndex, open) {
   return name.input;
 }
 
+function addNew(device) {
+  const id = 'purifier-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), n => n.toString(16).padStart(2, '0')).join('');
+  const input = addItem({protocol: 'coap', id, ...device}, undefined, true);
+  update();
+  input.focus();
+}
+
+async function find() {
+  const button = $('find');
+  const list = $('found');
+  const say = text => list.replaceChildren(el('p', {textContent: text}));
+  button.disabled = true;
+  button.textContent = 'Searching…';
+  list.hidden = false;
+  say('This takes about 15 seconds.');
+  try {
+    const found = (await homebridge.request('/find')).filter(f => !items.some(i => i.device.ip === f.ip));
+    if (!found.length) say('No new purifiers found. Check that they are on your Wi-Fi, or add one by IP address.');
+    else list.replaceChildren(...found.map(({ip, protocol, model}) => {
+      const add = el('button', {type: 'button', className: 'link', textContent: 'Add', 'aria-label': 'Add ' + ip});
+      const row = el('div', {className: 'option'},
+        el('span', {}, el('b', {textContent: model ?? 'Philips purifier'}), el('small', {textContent: ip + ' · ' + names[protocol]})), add);
+      add.onclick = () => {
+        row.remove();
+        list.hidden = !list.children.length;
+        addNew({ip, protocol});
+      };
+      return row;
+    }));
+  } catch {
+    say('The search failed. Try again.');
+  }
+  button.disabled = false;
+  button.textContent = 'Find purifiers';
+}
+
 async function refreshStats() {
   try {
     const stats = await homebridge.request('/stats');
@@ -312,12 +348,8 @@ async function start() {
     if (device && typeof device === 'object') addItem(repair(device), index, saved.length === 1);
   });
   numberInput($('timeout'), config, 'timeout_seconds');
-  $('add').onclick = () => {
-    const id = 'purifier-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), n => n.toString(16).padStart(2, '0')).join('');
-    const input = addItem({protocol: 'coap', id}, undefined, true);
-    update();
-    input.focus();
-  };
+  $('add').onclick = () => addNew({});
+  $('find').onclick = find;
   useTheme();
   // Homebridge can add its styles and theme after this page has loaded.
   document.addEventListener('load', useTheme, true);
