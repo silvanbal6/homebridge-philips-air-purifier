@@ -62,6 +62,21 @@ Their humidifier commands are not confirmed yet.
 The plugin's settings page can also test the connection, find the protocol, show
 connection statistics and create a model report.
 
+## Screenshots
+
+The settings page, in light and dark mode:
+
+<p>
+  <img src="docs/settings-light.png" width="49%" alt="Settings page in light mode">
+  <img src="docs/settings-dark.png" width="49%" alt="Settings page in dark mode">
+</p>
+
+The purifiers in Homebridge:
+
+![Two purifiers with their sensors and humidifier in Homebridge](docs/accessories.png)
+
+These pictures were made with simulated purifiers.
+
 ## Installation
 
 You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommended)
