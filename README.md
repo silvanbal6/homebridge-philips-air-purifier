@@ -41,10 +41,21 @@ You need **Node.js 26** and **Homebridge 2.6** or a newer 2.x version.
 
 1. Back up Homebridge.
 2. Download the `.tgz` file from the [latest release](https://github.com/silvanbal6/philips-air/releases).
-3. Install it in the same npm environment as Homebridge:
+3. Copy the file to the machine that runs Homebridge, then install it. Use the real
+   path to the file.
+
+   With the Raspberry Pi image, the Debian/Ubuntu package or Docker, use the terminal
+   in the Homebridge UI. In Docker, the folder is usually `/homebridge` instead:
 
    ```sh
-   npm install -g ./homebridge-philips-air-new-4.0.0-beta.2.tgz
+   cd /var/lib/homebridge
+   npm install /path/to/homebridge-philips-air-new-4.0.0-beta.2.tgz
+   ```
+
+   If you installed Homebridge yourself with `npm install -g`:
+
+   ```sh
+   sudo npm install -g /path/to/homebridge-philips-air-new-4.0.0-beta.2.tgz
    ```
 
 4. Restart Homebridge.
@@ -187,7 +198,11 @@ for what changed in each version.
 
 ## Credits and license
 
-[BSD 2-Clause](LICENSE), copyright 2020 David Maher and Nik_Dev.
+[BSD 2-Clause](LICENSE). Copyright 2026 silvanbal6 for this fork, and 2020 David Maher
+and Nik_Dev for the original plugin.
+
+Most of the code has been rewritten, but the fork is based on the original and still
+contains parts of it. If you share it, keep both license files.
 
 - Original plugin: [homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air).
   To support its author, use the donation links there.
