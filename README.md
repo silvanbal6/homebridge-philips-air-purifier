@@ -19,27 +19,15 @@ models that are not tested come from other open source projects.
 |---|---|---|
 | AC2729 | 4, plus sleep | Not tested |
 | AC3829 | 4, plus sleep | Not tested |
-| AC0650 | Sleep, 1, turbo | Not tested |
-| AC0651 | Sleep, 1, turbo | Not tested |
-| AC0850 | Sleep, turbo | Not tested |
-| AC0950, AC0951 | Sleep, medium, turbo | Not tested |
+| AC0650, AC0651 | Sleep, 1, turbo | Not tested |
+| AC0850, AC3836 | Sleep, turbo | Not tested |
+| AC0950, AC0951, AC3420, AC3421 | Sleep, medium, turbo | Not tested |
 | AC1214 | Night, 1 to 3, turbo | Not tested |
-| AC1715 | Sleep, 1, 2, turbo | Not tested |
-| AC2210, AC2220, AC2221 | Sleep, 1 to 5, turbo | Not tested |
-| AC2889 | Sleep, 1 to 3, turbo | Not tested |
+| AC1715, AC3033, AC3036, AC3039, AC3055, AC3059, AC3737, AC3854, AC3858, AC4236, AC4550, AC4558 | Sleep, 1, 2, turbo | Not tested |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221 | Sleep, 1 to 5, turbo | Not tested |
+| AC2889, AC3259, AC5659, AC5660 | Sleep, 1 to 3, turbo | Not tested |
 | AC2936, AC2939, AC2958, AC2959 | Sleep, gentle, turbo | Not tested |
-| AC3033, AC3036, AC3039 | Sleep, 1, 2, turbo | Not tested |
-| AC3055, AC3059 | Sleep, 1, 2, turbo | Not tested |
-| AC3210, AC3220, AC3221 | Sleep, 1 to 5, turbo | Not tested |
-| AC3259 | Sleep, 1 to 3, turbo | Not tested |
-| AC3420, AC3421 | Sleep, medium, turbo | Not tested |
-| AC3737 | Sleep, 1, 2, turbo | Not tested |
-| AC3836 | Sleep, turbo | Not tested |
-| AC3854, AC3858 | Sleep, 1, 2, turbo | Not tested |
 | AC4220, AC4221 | Sleep, 1 to 5 | Not tested |
-| AC4236 | Sleep, 1, 2, turbo | Not tested |
-| AC4550, AC4558 | Sleep, 1, 2, turbo | Not tested |
-| AC5659, AC5660 | Sleep, 1 to 3, turbo | Not tested |
 | AMF765 | Sleep, 1 to 10, turbo | Not tested |
 | Other older models | 4, plus sleep | May work if they use the same commands as the AC2729 |
 | Other newer models | None | Readings only, no controls |
@@ -157,16 +145,16 @@ yours is not found. You can also add this to `platforms` in your Homebridge conf
 
 **Find purifiers** asks every address on your home network whether it is a purifier, up
 to 254 for each network. It takes about 15 seconds, only reads, and only runs when you
-choose it. Some routers or security software may report it as a network scan.
+choose it. Switch your purifiers on first, because some answer slowly when off. Some routers or security software may report it as a network scan.
 
 It cannot find purifiers that are not on Wi-Fi yet or are on a separate network, such as
 a guest network. In Docker, Homebridge needs host networking.
 
 ### Which protocol?
 
-**Find purifiers** fills it in. If you used homebridge-philips-air before, keep its protocol. Otherwise add
-the purifier in the plugin settings and choose **Save and test**. It only reads
-from the purifier. Each protocol gets 3.5 seconds, so try again if nothing is found.
+**Find purifiers** fills it in. If you used homebridge-philips-air before, keep its
+protocol. Otherwise add the purifier in the plugin settings and choose **Save and test**.
+It only reads from the purifier. Each protocol gets 3.5 seconds, so try again if nothing is found.
 
 ### Changing an IP address
 
