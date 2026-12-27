@@ -5,6 +5,14 @@
   "private": true,
   "description": "Unofficial fork of homebridge-philips-air for Philips air purifiers",
   "author": "silvanbal6",
+  "homepage": "https://github.com/silvanbal6/philips-air#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/silvanbal6/philips-air.git"
+  },
+  "bugs": {
+    "url": "https://github.com/silvanbal6/philips-air/issues"
+  },
   "contributors": [
     {
       "name": "Nik_Dev (original plugin)"
