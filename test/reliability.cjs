@@ -235,9 +235,15 @@ test('every filter appears, and the one that needs attention first is linked and
   const renewed = ['Pre-filter 0 100','HEPA filter 0 10','Active carbon filter 0 50','Filter 0 10'];
   assert.deepEqual(seen, [['Pre-filter 0 50','HEPA filter 0 10','Filter 0 10'], due, due, renewed, renewed]);
   assert.deepEqual(a.warnings, ['Air: Pre-filter needs attention']);
+  const names = accessory => accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID)
+    .map(s => s.getCharacteristic(C.ConfiguredName).value);
+  assert.deepEqual(names(a.accessory), ['Pre-filter','HEPA filter','Active carbon filter','Most urgent filter']);
+  // A name chosen in an app survives a restart.
+  await a.accessory.getServiceById(S.FilterMaintenance, 'HEPA filter').getCharacteristic(C.ConfiguredName).handleSetRequest('Mine');
   const restored = restart(a.accessory);
   t.mock.timers.reset();
   const b = await optionalServices(t, [{...plainPurifier,...hours,...carbon}], restored, {filters:true});
+  assert.deepEqual(names(b.accessory), ['Pre-filter','Mine','Active carbon filter','Most urgent filter']);
   assert.deepEqual(b.accessory.getService(S.AirPurifier).linkedServices.map(s => s.subtype), ['Filter']);
   assert.equal(b.accessory.services.filter(s => s.UUID === S.FilterMaintenance.UUID).length, 4);
 });

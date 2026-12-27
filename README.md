@@ -182,10 +182,10 @@ Home. Do not change the `id` later.
   keeps the last known step, or the lowest step after a restart.
 - **Scenes:** Off wins over everything else that would start the purifier, and Auto
   wins over a fan speed saved in the same scene.
-- **Filters:** Apple Home shows one filter for each purifier, so the plugin adds "Filter",
-  the one that needs attention first. The Homebridge log says which one is due. Other
-  HomeKit apps, such as Eve, can show every filter. A percentage is shown only when the
-  purifier reports both the remaining and total hours.
+- **Filters:** Apple Home shows one filter for each purifier, so the plugin adds
+  "Most urgent filter", the one that needs attention first. The Homebridge log says which
+  one is due. Other HomeKit apps, such as Eve, can show every filter. A percentage is
+  shown only when the purifier reports both the remaining and total hours.
 - **Lost requests:** CoAP requests are sent again after 1, 3, 7 and 15 seconds,
   within `timeout_seconds`.
 

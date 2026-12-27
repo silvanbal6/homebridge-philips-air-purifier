@@ -25,9 +25,16 @@ export function bindPurifier(api: API, log: Logging, a: PlatformAccessory, d: De
   // indicator, the only linked one, reports the filter that needs attention first.
   const filters = !d.filters ? [] : filterFields.map(([hours, total, name]) =>
     ({hours, total, name, service: a.getServiceById(S.FilterMaintenance, name) ?? new S.FilterMaintenance(name, name)}));
-  const filter = d.filters ? a.getServiceById(S.FilterMaintenance, 'Filter') ?? new S.FilterMaintenance('Filter', 'Filter')
+  const filter = d.filters ? a.getServiceById(S.FilterMaintenance, 'Filter') ?? new S.FilterMaintenance('Most urgent filter', 'Filter')
     : undefined;
   const filterServices = [...filters.map(f => f.service), ...filter ? [filter] : []];
+  // Without this, apps such as Eve call every filter "Filter Maintenance". Keep a name someone chose.
+  const nameFilter = (service: typeof air, name: string) => {
+    if (service.testCharacteristic(C.ConfiguredName)) return;
+    service.addCharacteristic(C.ConfiguredName).updateValue(name);
+  };
+  for (const {service, name} of filters) nameFilter(service, name);
+  if (filter) nameFilter(filter, 'Most urgent filter');
   const retained = new Set([info, air, humidity, quality, humidifier, ...filterServices]);
   for (const service of [...a.services]) {
     if (!retained.has(service)) {
