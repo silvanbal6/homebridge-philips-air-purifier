@@ -8,10 +8,13 @@
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
 
-> **Unofficial fork, in beta.** Based on
-> [homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air) 3.5.2
-> by Nik_Dev and David Maher. It is not endorsed by them or by Philips. Please do
-> not report problems with this fork to the original project.
+> **This plugin is in beta** and has not been tested on a real purifier yet.
+
+This is an independent, largely rewritten version of
+[homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air) by Nik_Dev
+and David Maher. It is not affiliated with them or with Philips. Found a problem?
+[Report it here](https://github.com/silvanbal6/philips-air/issues), not to the original
+project.
 
 ## Supported purifiers
 
