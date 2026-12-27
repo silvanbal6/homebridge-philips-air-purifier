@@ -59,6 +59,16 @@ The purifiers in Homebridge:
 
 ![Two purifiers with their sensors and humidifier in Homebridge](docs/accessories.png)
 
+In Apple Home on an iPhone: both purifiers, the controls and settings of one with a
+humidifier, and the controls of one without:
+
+<p>
+  <img src="docs/home-overview.jpg" width="24%" alt="Two purifiers and a humidifier as tiles in Apple Home">
+  <img src="docs/home-humidifier.jpg" width="24%" alt="Purifier with a humidifier set to 70%">
+  <img src="docs/home-settings.jpg" width="24%" alt="Mode, fan speed, child lock and filter life in the purifier settings">
+  <img src="docs/home-purifier.jpg" width="24%" alt="Purifier without a humidifier, on automatic at 20%">
+</p>
+
 These pictures were made with simulated purifiers.
 
 ## Installation
@@ -173,7 +183,8 @@ Home. Do not change the `id` later.
 - **Scenes:** Off wins over everything else that would start the purifier, and Auto
   wins over a fan speed saved in the same scene.
 - **Filters:** a percentage is shown only when the purifier reports both the
-  remaining and total hours. Apple Home may hide these indicators.
+  remaining and total hours. Apple Home warns when any filter is due, but shows the
+  condition and life of only one.
 - **Lost requests:** CoAP requests are sent again after 1, 3, 7 and 15 seconds,
   within `timeout_seconds`.
 
