@@ -1,11 +1,9 @@
 # Philips Air for Homebridge
 
-[![Release](https://img.shields.io/static/v1?label=release&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
-[![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
-[![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/philips-air/releases)
+[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/philips-air/releases)
 [![Compatible models](https://img.shields.io/static/v1?label=compatible%20models&message=40&color=blue)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
 [![Confirmed models](https://img.shields.io/static/v1?label=confirmed%20models&message=0&color=lightgrey)](https://github.com/silvanbal6/philips-air/blob/main/MODELS.md)
-[![License](https://img.shields.io/static/v1?label=license&message=MIT&color=blue)](LICENSE)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
