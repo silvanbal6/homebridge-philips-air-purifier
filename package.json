@@ -39,7 +39,6 @@
     "LICENSE",
     "package.json",
     "README.md",
-    "LICENSE-http",
     "homebridge-ui"
   ],
   "dependencies": {

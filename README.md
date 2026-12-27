@@ -203,12 +203,12 @@ Copyright (c) 2020, David Maher | Nik_Dev
 
 This project is a modified version of homebridge-philips-air and is licensed under the
 [BSD 2-Clause License](LICENSE). Portions are based on software licensed under the
-[MIT License](LICENSE-http).
+MIT License. Both are in the LICENSE file.
 
 - Original plugin: [homebridge-philips-air](https://github.com/NikDevx/homebridge-philips-air).
   To support its author, use the donation links there.
 - HTTP protocol: philips-air by David Maher, with code based on
-  [py-air-control](https://github.com/rgerganov/py-air-control) by Radoslav Gerganov, [MIT](LICENSE-http)
+  [py-air-control](https://github.com/rgerganov/py-air-control) by Radoslav Gerganov, MIT
 - Encrypted CoAP: [air-coap](https://github.com/hazzik/air-coap), MIT
 - Reference for modes and field names:
   [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
