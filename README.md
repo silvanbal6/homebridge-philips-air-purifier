@@ -1,6 +1,6 @@
 # Philips Air for Homebridge
 
-[![Latest](https://img.shields.io/static/v1?label=latest&message=4.0.0&color=blue)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
+[![Latest](https://img.shields.io/static/v1?label=latest&message=4.0.1&color=blue)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
@@ -76,11 +76,11 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 24 or 22 (22.20 or newer).
 
 1. Back up Homebridge.
-2. In the Homebridge UI, open **Plugins**, search for `homebridge-philips-air-purifier` and install it.
+2. In the Homebridge UI, open **Plugins**, search for `@silvanbal/homebridge-philips-air-purifier` and install it.
 3. Add your purifiers in the [plugin settings](#configuration).
 4. Restart Homebridge.
 
-Without the Homebridge UI, install it with `sudo npm install -g homebridge-philips-air-purifier`.
+Without the Homebridge UI, install it with `sudo npm install -g @silvanbal/homebridge-philips-air-purifier`.
 
 ## Configuration
 
