@@ -9,9 +9,9 @@ A Homebridge plugin for Philips air purifiers, in TypeScript.
 
 ## Releases
 
-- A new version number in `package.json` on `main` is published on GitHub right away. Change it only when the owner asks for a release.
-- Use the same version in `package.json`, `package-lock.json` and `README.md`, and list the changes in `CHANGELOG.md`.
-- Publish to npm or make the repository public only when the owner asks for it.
+- A new version number in `package.json` on `main` is published on GitHub and npm right away. Change it only when the owner asks for a release.
+- Use the same version in `package.json` and `package-lock.json`, and list the changes in `CHANGELOG.md`.
+- A test version such as `4.1.0-beta.1` gets the npm tag `beta`. With the first one, add a `dev` badge to the README that reads that tag: `https://img.shields.io/npm/v/@silvanbal/homebridge-philips-air-purifier/beta?label=dev&color=orange`.
 
 ## Do not add
 

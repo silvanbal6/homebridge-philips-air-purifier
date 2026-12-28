@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {spawnSync} = require('node:child_process');
-const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const root = resolve(__dirname, '..');
 const {name, version} = require('../package.json');
@@ -11,8 +10,6 @@ test('the version is the same everywhere and has a list of changes', () => {
   const lock = require('../package-lock.json');
   assert.deepEqual([lock.version, lock.packages[''].version], [version, version]);
   assert.equal(require('../dist/names').plugin, name);
-  const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
-  assert.ok(readme.includes(`label=${version.includes('-') ? 'dev' : 'latest'}&message=${version}&`));
   const {status, stdout} = notes(version);
   assert.equal(status, 0);
   assert.ok(stdout.trim());

@@ -1,8 +1,9 @@
 # Philips Air for Homebridge
 
-[![Latest](https://img.shields.io/static/v1?label=latest&message=4.0.1&color=blue)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
-[![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
-[![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Latest](https://img.shields.io/npm/v/@silvanbal/homebridge-philips-air-purifier?label=latest&color=blue)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier)
+[![Tests](https://img.shields.io/github/actions/workflow/status/silvanbal6/homebridge-philips-air-purifier/test.yml?branch=main&label=tests)](https://github.com/silvanbal6/homebridge-philips-air-purifier/actions/workflows/test.yml)
+[![Homebridge](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.npmjs.org%2F%40silvanbal%2Fhomebridge-philips-air-purifier%2Flatest&query=%24.engines.homebridge&label=homebridge&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
+[![Node.js](https://img.shields.io/node/v/@silvanbal/homebridge-philips-air-purifier?label=node&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
 Control Philips air purifiers from Apple Home, over your own network. No cloud
 account and no Python needed.
