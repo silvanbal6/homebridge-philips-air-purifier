@@ -1,7 +1,6 @@
 # Philips Air for Homebridge
 
-[![Latest](https://img.shields.io/static/v1?label=latest&message=none%20yet&color=lightgrey)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
-[![Dev](https://img.shields.io/static/v1?label=dev&message=4.0.0-beta.2&color=orange)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
+[![Latest](https://img.shields.io/static/v1?label=latest&message=4.0.0&color=blue)](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases)
 [![Homebridge](https://img.shields.io/static/v1?label=homebridge&message=2.6%2B&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
 [![Node.js](https://img.shields.io/static/v1?label=node&message=22%20%7C%2024%20%7C%2026&color=brightgreen&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
@@ -77,27 +76,11 @@ You need **Homebridge 2.6** or a newer 2.x version, and **Node.js 26** (recommen
 24 or 22 (22.20 or newer).
 
 1. Back up Homebridge.
-2. Download the `.tgz` file from the [latest release](https://github.com/silvanbal6/homebridge-philips-air-purifier/releases).
-3. Copy the file to the machine that runs Homebridge, then install it. Use the real
-   path to the file.
-
-   With the Raspberry Pi image, the Debian/Ubuntu package or Docker, use the terminal
-   in the Homebridge UI. In Docker, the folder is usually `/homebridge` instead:
-
-   ```sh
-   cd /var/lib/homebridge
-   npm install /path/to/homebridge-philips-air-purifier-4.0.0-beta.2.tgz
-   ```
-
-   If you installed Homebridge yourself with `npm install -g`:
-
-   ```sh
-   sudo npm install -g /path/to/homebridge-philips-air-purifier-4.0.0-beta.2.tgz
-   ```
-
+2. In the Homebridge UI, open **Plugins**, search for `homebridge-philips-air-purifier` and install it.
+3. Add your purifiers in the [plugin settings](#configuration).
 4. Restart Homebridge.
 
-New versions are not offered in the Homebridge UI. Install them from the releases page.
+Without the Homebridge UI, install it with `sudo npm install -g homebridge-philips-air-purifier`.
 
 ## Configuration
 
@@ -160,6 +143,8 @@ Home. Do not change the `id` later.
 
 - **No response:** check the IP address and use **Test connection**. A purifier is
   marked offline after three failed status reads in a row.
+- **Purifier stops answering:** turn off other plugins that control the same purifier. They can
+  get in each other's way.
 - **Slow purifier:** if your settings still say 5 seconds, set **Timeout (seconds)** to
   30. Apple Home may show an error on a slow command even though it still completes.
 - **Humidifier controls are missing:** they appear after the first successful status
@@ -233,5 +218,9 @@ project is based on.
   [ha-philips-airpurifier](https://github.com/ruaan-deysel/ha-philips-airpurifier),
   [homebridge-philips-airplus](https://github.com/Micheledipaola/homebridge-philips-airplus) and
   [homebridge-philipsair-platform](https://www.npmjs.com/package/@atdr/homebridge-philipsair-platform)
+
+This is an independent plugin. It is not made, approved or supported by any company named
+here. Their names are only used to say what the plugin works with, and all trademarks
+belong to their owners.
 
 The changes in this fork were made with the help of AI tools.

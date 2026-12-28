@@ -12,7 +12,6 @@ test('the version is the same everywhere and has a list of changes', () => {
   assert.deepEqual([lock.version, lock.packages[''].version], [version, version]);
   const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
   assert.ok(readme.includes(`label=${version.includes('-') ? 'dev' : 'latest'}&message=${version}&`));
-  assert.deepEqual([...new Set(readme.match(/(?<=air-purifier-)[^/]+(?=\.tgz)/g))], [version]);
   const {status, stdout} = notes(version);
   assert.equal(status, 0);
   assert.ok(stdout.trim());

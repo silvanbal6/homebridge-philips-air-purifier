@@ -1,8 +1,7 @@
 {
   "displayName": "Philips Air",
   "name": "homebridge-philips-air-purifier",
-  "version": "4.0.0-beta.2",
-  "private": true,
+  "version": "4.0.0",
   "description": "Control Philips air purifiers from Apple Home with Homebridge",
   "author": "silvanbal6",
   "homepage": "https://github.com/silvanbal6/homebridge-philips-air-purifier#readme",

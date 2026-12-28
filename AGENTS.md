@@ -9,8 +9,9 @@ A Homebridge plugin for Philips air purifiers, in TypeScript.
 
 ## Releases
 
-- A new version number in `package.json` on `main` is published right away. Change it only when the owner asks for a release.
+- A new version number in `package.json` on `main` is published on GitHub right away. Change it only when the owner asks for a release.
 - Use the same version in `package.json`, `package-lock.json` and `README.md`, and list the changes in `CHANGELOG.md`.
+- Publish to npm or make the repository public only when the owner asks for it.
 
 ## Do not add
 
