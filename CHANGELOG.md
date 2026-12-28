@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.0
+
+First stable version, used with a real AC2729 and AC3829 over encrypted CoAP. For everything that is new since the
+original homebridge-philips-air, see 4.0.0-beta.1 and 4.0.0-beta.2 below.
+
+- You can install the plugin from the Homebridge UI.
+- **Find purifiers** now says that it leaves out purifiers that are already in your list.
+
 ## 4.0.0-beta.2
 
 Checked in Apple Home and Eve on an iPhone, still with simulated purifiers only.

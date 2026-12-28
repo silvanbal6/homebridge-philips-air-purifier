@@ -302,7 +302,7 @@ async function find() {
   say('This takes about 15 seconds.');
   try {
     const found = (await homebridge.request('/find')).filter(f => !items.some(i => i.device.ip === f.ip));
-    if (!found.length) say('No new purifiers found. Check that they are on your Wi-Fi, or add one by IP address.');
+    if (!found.length) say('No new purifiers found. Those already in your list are not shown. Check that others are on your Wi-Fi, or add one by IP address.');
     else list.replaceChildren(...found.map(({ip, protocol, model}) => {
       const add = el('button', {type: 'button', className: 'link', textContent: 'Add', 'aria-label': 'Add ' + ip});
       const row = el('div', {className: 'option'},
