@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.0.1
+
+- The plugin is now called `@silvanbal/homebridge-philips-air-purifier` on npm, because npm finds the old name too similar to
+  another plugin. If you installed an earlier version, remove that one first. Your settings and purifiers stay.
+
 ## 4.0.0
 
 First stable version, used with a real AC2729 and AC3829 over encrypted CoAP. For everything that is new since the

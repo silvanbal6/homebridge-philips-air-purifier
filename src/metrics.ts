@@ -2,14 +2,14 @@ import {mkdir, lstat, open, rename, unlink} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {createHash, randomUUID} from 'node:crypto';
-import {plugin} from './names';
+import {key as folder} from './names';
 
 // Routine updates reach the disk this often, to spare SD cards.
 const saveInterval = 300000;
 
 export function statsFile(root: string, ip: string) {
   const key = createHash('sha256').update(ip).digest('hex').slice(0, 24);
-  return join(root, plugin, key + '.json');
+  return join(root, folder, key + '.json');
 }
 
 async function checkDirectory(path: string) {

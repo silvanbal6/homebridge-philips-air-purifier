@@ -89,4 +89,4 @@ jobs:
           node .github/notes.mjs "$VERSION" > notes.md
           options=(--title "$VERSION" --notes-file notes.md --target "$GITHUB_SHA")
           if [[ $VERSION == *-* ]]; then options+=(--prerelease); fi
-          gh release create "v$VERSION" "homebridge-philips-air-purifier-$VERSION.tgz" "${options[@]}"
+          gh release create "v$VERSION" "silvanbal-homebridge-philips-air-purifier-$VERSION.tgz" "${options[@]}"

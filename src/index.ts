@@ -3,7 +3,7 @@ import {bindPurifier} from './purifier';
 import {protocols} from './client';
 import {adapt} from './models';
 import {DeviceConfig, protocolOf, timeoutMs, validDevices} from './configTypes';
-import {platform, plugin} from './names';
+import {key, platform, plugin} from './names';
 
 class PhilipsAir implements DynamicPlatformPlugin {
   private cached = new Map<string, PlatformAccessory>();
@@ -50,10 +50,10 @@ class PhilipsAir implements DynamicPlatformPlugin {
         const cached = (device.id && saved.find(a => a.context.stableId === device.id)) ||
           saved.find(a => a.context.ip === device.ip && !ids.has(a.context.stableId));
         // The original plugin uses the plain address. A prefix lets both run on one bridge.
-        let id = cached?.UUID ?? this.api.hap.uuid.generate(plugin + ':' + (device.id || device.ip));
+        let id = cached?.UUID ?? this.api.hap.uuid.generate(key + ':' + (device.id || device.ip));
         // A purifier that moved may still own the UUID generated from this address.
         for (let n = 1; !cached && occupied.has(id); n++) {
-          id = this.api.hap.uuid.generate(plugin + ':' + device.ip + ':' + n);
+          id = this.api.hap.uuid.generate(key + ':' + device.ip + ':' + n);
         }
         occupied.add(id);
         this.cached.delete(id);
