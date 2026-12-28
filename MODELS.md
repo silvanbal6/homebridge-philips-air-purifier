@@ -16,7 +16,7 @@
 | AC2210 | Sleep, 1 to 5, turbo | No | |
 | AC2220 | Sleep, 1 to 5, turbo | No | |
 | AC2221 | Sleep, 1 to 5, turbo | No | |
-| AC2729 | Sleep (optional), 1 to 3, turbo | No | |
+| AC2729 | Sleep (optional), 1 to 3, turbo | Yes | |
 | AC2889 | Sleep, 1 to 3, turbo | No | |
 | AC2936 | Sleep, gentle, turbo | No | |
 | AC2939 | Sleep, gentle, turbo | No | |
