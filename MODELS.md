@@ -34,7 +34,7 @@
 | AC3420 | Sleep, medium, turbo | No | Humidity reading only, no humidifier controls |
 | AC3421 | Sleep, medium, turbo | No | Humidity reading only, no humidifier controls |
 | AC3737 | Sleep, 1, 2, turbo | No | Humidity reading only, no humidifier controls |
-| AC3829 | Sleep (optional), 1 to 3, turbo | No | |
+| AC3829 | Sleep (optional), 1 to 3, turbo | Yes | |
 | AC3836 | Sleep, turbo | No | |
 | AC3854 | Sleep, 1, 2, turbo | No | |
 | AC3858 | Sleep, 1, 2, turbo | No | |
