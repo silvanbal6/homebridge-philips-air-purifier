@@ -13,6 +13,8 @@ export interface Client {
   firmware?(signal: AbortSignal): Promise<Status>;
   filters?(signal: AbortSignal): Promise<Status>;
   observe?(signal: AbortSignal): AsyncIterable<Status>;
+  // Fails when the purifier does not answer on the connection that observe has open.
+  check?(signal: AbortSignal): Promise<void>;
   write(values: Values, signal: AbortSignal): Promise<void>;
 }
 
@@ -80,9 +82,16 @@ export function encrypted(host: string, port = 5683): Client {
   // Commands set absolute values, so a purifier may safely receive the same one twice.
   const connect = (signal: AbortSignal) =>
     resend(signal, s => EncryptedCoap.open(host, port, s), unused => unused.close());
+  let live: EncryptedCoap | undefined;
   return {
+    async check(signal) {
+      if (!live) throw Error('Not connected');
+      await live.check(signal);
+    },
     async *observe(signal) {
       using connection = await connect(signal);
+      live = connection;
+      using _ = {[Symbol.dispose]: () => { if (live === connection) live = undefined; }};
       // Each copy is its own observation. Keep the first to answer and end the others.
       const open = async (attempt: AbortSignal) => {
         const own = new AbortController();

@@ -49,7 +49,7 @@ export async function currentStats(root: string, ip: string, interval: number) {
   return {...s, mode: stale && s.mode !== 'Stopped' ? 'Stale' : s.mode};
 }
 
-type Event = 'poll' | 'observe' | 'write' | 'failed' | 'writeFailed' | 'stopped';
+type Event = 'poll' | 'observe' | 'quiet' | 'write' | 'failed' | 'writeFailed' | 'stopped';
 
 export class Metrics {
   private state = {mode: 'Starting', updates: 0, failedReads: 0, failedWrites: 0, writes: 0,
@@ -71,14 +71,14 @@ export class Metrics {
       s.lastError = event === 'failed' ? 'Status unavailable' : 'Write failed';
     } else if (event === 'write') s.writes++;
     else if (event === 'stopped') s.mode = 'Stopped';
-    else {
+    else if (event !== 'quiet') {
       s.mode = event === 'poll' ? 'Polling' : 'Live';
       s.lastUpdate = timestamp;
       s.updates++;
       if (ms != null) s.lastMs = Math.max(1, Math.round(ms));
     }
     const data = {...s, timestamp};
-    const routine = before === s.mode && ['poll', 'observe', 'write', 'failed'].includes(event);
+    const routine = before === s.mode && ['poll', 'observe', 'quiet', 'write', 'failed'].includes(event);
     if (!this.root || (routine && performance.now() - this.lastSave < saveInterval)) return;
     this.lastSave = performance.now();
     const path = statsFile(this.root, this.ip);
