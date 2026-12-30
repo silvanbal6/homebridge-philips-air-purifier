@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.2-beta.1
+
+Test version. Not yet used with a real purifier.
+
+- A purifier that sends no updates for a while is no longer shown as unavailable. The plugin now checks after a minute
+  whether it still answers, and keeps the last readings if it does.
+
 ## 4.0.1
 
 - The plugin is now called `@silvanbal/homebridge-philips-air-purifier` on npm, because npm finds the old name too similar to

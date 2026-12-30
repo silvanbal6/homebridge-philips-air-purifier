@@ -18,6 +18,8 @@ interface Options {
 
 // A brief outage keeps the last readings. Report offline after this many failed reads in a row.
 const offlineAfter = 3;
+// Firewalls can close a connection that is silent for two minutes, so check it sooner.
+const longestSilence = 60000;
 
 // One active exchange per device. A write interrupts background reads, never another write.
 export class Session {
@@ -61,20 +63,40 @@ export class Session {
     const start = performance.now();
     let first = true;
     const stale = new AbortController();
-    let watchdog = setTimeout(() => stale.abort(), o.timeout);
+    const active = AbortSignal.any([signal, stale.signal]);
+    let watchdog: NodeJS.Timeout | undefined;
+    let round = 0;
+    // Silence only means that nothing changed, as long as the purifier still answers.
+    const watch = (ms: number) => {
+      const current = ++round;
+      clearTimeout(watchdog);
+      watchdog = setTimeout(async () => {
+        const ok = await this.client.check?.(AbortSignal.any([active, AbortSignal.timeout(o.timeout)]))
+          .then(() => true, () => false);
+        if (current !== round) return; // An update arrived in the meantime, or the observation ended.
+        if (!ok) return stale.abort();
+        o.debug('No new status, but the purifier still answers');
+        o.metrics?.record('quiet');
+        if (this.failures < offlineAfter) this.failures = 0;
+        watch(silence);
+      }, ms);
+    };
+    const silence = Math.min(o.interval, longestSilence);
+    watch(o.timeout);
     try {
-      for await (const s of this.client.observe!(AbortSignal.any([signal, stale.signal]))) {
+      for await (const s of this.client.observe!(active)) {
         this.publish(s, signal);
         o.metrics?.record('observe', first ? performance.now() - start : undefined);
         first = false;
-        clearTimeout(watchdog);
-        watchdog = setTimeout(() => stale.abort(), o.interval);
+        watch(silence);
       }
     } catch {
       // A closed or unsupported observation falls back to one-shot reads.
     } finally {
+      round++;
       clearTimeout(watchdog);
     }
+    if (stale.signal.aborted && !signal.aborted) throw Error('No answer during live updates');
   }
 
   private async refreshDetails(signal: AbortSignal, deadline: () => AbortSignal) {
@@ -118,7 +140,7 @@ export class Session {
           await this.observe(signal);
           if (signal.aborted) return;
           this.observeAfter = Date.now() + 300000;
-          o.debug('Observation unavailable or stale, polling for five minutes');
+          o.debug('Live updates unavailable, polling for five minutes');
         }
         const start = performance.now();
         this.publish(await this.client.status(deadline()), signal);
@@ -128,6 +150,8 @@ export class Session {
       } catch (error) {
         if (signal.aborted) return;
         o.debug('Status read failed: ' + error);
+        // A quiet purifier answers a poll only at its next update, so listen again instead.
+        this.observeAfter = 0;
         o.metrics?.record('failed');
         if (++this.failures === offlineAfter) o.offline();
         this.schedule(Math.min(o.interval, 5000 * 2 ** Math.min(this.failures - 1, 6)));

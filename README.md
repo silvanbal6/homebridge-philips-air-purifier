@@ -1,6 +1,7 @@
 # Philips Air for Homebridge
 
 [![Latest](https://img.shields.io/npm/v/@silvanbal/homebridge-philips-air-purifier?label=latest&color=blue)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier)
+[![Dev](https://img.shields.io/npm/v/@silvanbal/homebridge-philips-air-purifier/beta?label=dev&color=orange)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier?activeTab=versions)
 [![Downloads](https://img.shields.io/npm/dw/@silvanbal/homebridge-philips-air-purifier?label=downloads&color=teal)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier)
 [![Tests](https://img.shields.io/github/actions/workflow/status/silvanbal6/homebridge-philips-air-purifier/test.yml?branch=main&label=tests)](https://github.com/silvanbal6/homebridge-philips-air-purifier/actions/workflows/test.yml)
 [![Homebridge](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.npmjs.org%2F%40silvanbal%2Fhomebridge-philips-air-purifier%2Flatest&query=%24.engines.homebridge&label=homebridge&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
@@ -151,8 +152,9 @@ Home. Do not change the `id` later.
   30. Apple Home may show an error on a slow command even though it still completes.
 - **Humidifier controls are missing:** they appear after the first successful status
   read, and only on models that report a humidifier.
-- **No live updates:** without an update within the polling interval, the plugin
-  polls for five minutes and then tries live updates again.
+- **Few live updates:** some purifiers send nothing for minutes when nothing changes. After a
+  minute without an update, the plugin checks the connection. If the purifier answers, the last
+  readings stay. If it does not support live updates, the plugin polls instead.
 - **`plain_coap` does not answer:** the purifier must already be awake. The wake-up
   sequence from homebridge-philips-air is not included.
 - **Controls do nothing and the log says "not supported yet":** the plugin does not know

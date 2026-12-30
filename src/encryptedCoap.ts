@@ -47,7 +47,10 @@ function isNewer(last: Mark, next: Mark) {
 }
 
 type Request = {signal: AbortSignal, payload?: string, observe?: boolean, block?: number};
-type Exchange = {messageId: number, events: EventEmitter, stop: AbortController};
+type Exchange = {messageId: number, events: EventEmitter, stop: AbortController, renew?: () => Promise<void>};
+
+// A status in blocks takes several requests. Give up on one before it holds back newer updates.
+const readTimeout = 30000;
 
 export class EncryptedCoap {
   private socket = createSocket('udp4');
@@ -87,15 +90,19 @@ export class EncryptedCoap {
 
   async *observe(signal: AbortSignal): AsyncGenerator<Status> {
     let last: Mark | undefined;
+    let unreadable = 0;
     for await (const packet of this.exchange('GET', 'status', {signal, observe: true})) {
       const number = numberOption(packet, 'Observe');
       const mark = {number: number ?? 0, time: Date.now()};
       if (number != null && last && !isNewer(last, mark)) continue;
       let status: Status | undefined;
       try {
-        status = await this.readStatus(packet, signal);
-      } catch {
-        signal.throwIfAborted(); // One unreadable update is skipped. The next one replaces it.
+        status = await this.readStatus(packet, AbortSignal.any([signal, AbortSignal.timeout(readTimeout)]));
+        unreadable = 0;
+      } catch (error) {
+        signal.throwIfAborted();
+        // One unreadable update is skipped. The next one replaces it.
+        if (++unreadable === 3) throw error;
       }
       if (status) {
         yield status;
@@ -103,6 +110,13 @@ export class EncryptedCoap {
       }
       if (number == null) throw Error('The purifier ended live updates');
     }
+  }
+
+  // Some purifiers send nothing for minutes when nothing changes, but always answer a sync.
+  // They can forget who listens, for example after a restart, so ask for updates again.
+  async check(signal: AbortSignal) {
+    await resend(signal, s => this.sync(s));
+    await [...this.exchanges.values()].findLast(e => e.renew)?.renew!();
   }
 
   // The purifier refuses a command when its counter differs, for example after a restart.
@@ -158,13 +172,19 @@ export class EncryptedCoap {
     const events = new EventEmitter();
     const replies = on(events, 'reply', {signal: active}) as AsyncIterable<[ParsedPacket]>;
     const token = encodeNumber(++this.token);
-    const messageId = this.messageId = (this.messageId + 1) % 65536;
-    this.exchanges.set(token.toString('hex'), {messageId, events, stop});
+    const exchange: Exchange = {messageId: 0, events, stop};
+    this.exchanges.set(token.toString('hex'), exchange);
     const options: NamedOption[] = ['sys', 'dev', path].map(part => ({name: 'Uri-Path', value: Buffer.from(part)}));
     if (observe) options.push({name: 'Observe', value: encodeNumber(0)});
     if (block != null) options.push({name: 'Block2', value: encodeNumber(block)});
+    const transmit = () => {
+      exchange.messageId = this.messageId = (this.messageId + 1) % 65536;
+      return this.send({code, token, messageId: exchange.messageId, options, payload: payload ? Buffer.from(payload) : undefined});
+    };
+    // RFC 7641: repeating the request with the same token renews the observation.
+    if (observe) exchange.renew = transmit;
     try {
-      await this.send({code, token, messageId, options, payload: payload ? Buffer.from(payload) : undefined});
+      await transmit();
       for await (const [reply] of replies) {
         if (!reply.code.startsWith('2.')) throw Error('CoAP ' + reply.code);
         yield reply;
