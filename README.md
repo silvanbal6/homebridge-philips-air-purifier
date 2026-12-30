@@ -1,6 +1,7 @@
 # Philips Air for Homebridge
 
 [![Latest](https://img.shields.io/npm/v/@silvanbal/homebridge-philips-air-purifier?label=latest&color=blue)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier)
+[![Dev](https://img.shields.io/npm/v/@silvanbal/homebridge-philips-air-purifier/beta?label=dev&color=orange)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier?activeTab=versions)
 [![Downloads](https://img.shields.io/npm/dw/@silvanbal/homebridge-philips-air-purifier?label=downloads&color=teal)](https://www.npmjs.com/package/@silvanbal/homebridge-philips-air-purifier)
 [![Tests](https://img.shields.io/github/actions/workflow/status/silvanbal6/homebridge-philips-air-purifier/test.yml?branch=main&label=tests)](https://github.com/silvanbal6/homebridge-philips-air-purifier/actions/workflows/test.yml)
 [![Homebridge](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.npmjs.org%2F%40silvanbal%2Fhomebridge-philips-air-purifier%2Flatest&query=%24.engines.homebridge&label=homebridge&color=purple&logo=homebridge&logoColor=white)](https://homebridge.io)
